@@ -26,7 +26,7 @@ class TestCase extends Orchestra
         @mkdir($workspace, 0755, true);
 
         config()->set('tackle.workspace', $workspace);
-        config()->set('tackle.protected_paths', ['.env', '.env.*', 'storage/*', 'vendor/*', '.git/*']);
+        config()->set('tackle.protected_paths', ['.env', '.env.*', 'storage/*', 'vendor/*', '.git/*', 'bootstrap/cache/*']);
         config()->set('tackle.shell', 'off');
         config()->set('tackle.artisan_allowlist', ['make:*', 'route:list', 'migrate', 'test']);
         config()->set('tackle.shell_allowlist', ['composer', 'npm', 'php artisan']);

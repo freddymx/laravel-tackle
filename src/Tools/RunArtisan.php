@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Process;
 use Laravel\Ai\Tools\Request;
 use Tackle\Contracts\InteractionPolicy;
 use Tackle\Support\CommandGuard;
+use Tackle\Support\CommandLine;
 use Tackle\Support\PathGuard;
 use Tackle\Support\Utf8;
 
@@ -40,6 +41,17 @@ class RunArtisan extends AbstractTool
             return 'A non-empty command is required.';
         }
 
+        // Split into arguments and refuse shell syntax before anything else.
+        // The allowlist below is a list of globs, and "make:*" also matches
+        // "make:model Post; id" — which, handed to a shell, is two commands.
+        $tokens = CommandLine::tokens($command);
+
+        if ($tokens === null || $tokens === []) {
+            return CommandLine::refusal($command);
+        }
+
+        $command = implode(' ', $tokens);
+
         $allowlist = $this->commandGuard->resolveList(config('tackle.artisan_allowlist', []));
         $destructive = $this->commandGuard->resolveList(config('tackle.artisan_destructive', []));
 
@@ -51,8 +63,11 @@ class RunArtisan extends AbstractTool
             return $refusal;
         }
 
+        // Array form: no shell, so nothing in the command can become an
+        // operator. The allowlist and the arguments stay exactly what they
+        // were checked as.
         $result = Process::path($this->pathGuard->workspace())
-            ->run("php artisan {$command}");
+            ->run([PHP_BINARY, 'artisan', ...$tokens]);
 
         if ($result->failed()) {
             // Artisan writes most of its errors to stdout, not stderr — an

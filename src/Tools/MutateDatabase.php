@@ -6,6 +6,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
 use Tackle\Contracts\InteractionPolicy;
+use Tackle\Support\SqlGuard;
 use Throwable;
 
 /**
@@ -140,7 +141,9 @@ class MutateDatabase extends AbstractTool
 
         $verb = strtoupper($match[1]);
 
-        if (in_array($verb, ['UPDATE', 'DELETE'], true) && ! preg_match('/\bWHERE\b/i', $sql)) {
+        // The WHERE clause has to be real. A literal or a comment that
+        // happens to contain the word does not narrow anything.
+        if (in_array($verb, ['UPDATE', 'DELETE'], true) && ! SqlGuard::hasWhere($sql)) {
             return "Refused: a {$verb} with no WHERE clause would affect every row in the table. "
                 .'Add a WHERE clause, even if it is the whole table you mean — say so explicitly.';
         }

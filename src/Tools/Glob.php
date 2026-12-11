@@ -32,6 +32,12 @@ class Glob extends AbstractTool
         $pattern = $this->arg($request, 'pattern', '*');
         $workspace = $this->guard->workspace();
 
+        // A glob pattern is resolved against the workspace, but ".." in the
+        // pattern is still an exit: glob() would follow it out of the tree.
+        if ($refusal = $this->refuseOutside($pattern, $workspace)) {
+            return $refusal;
+        }
+
         $files = str_contains($pattern, '**')
             ? $this->globRecursive($workspace, $pattern)
             : (glob($workspace.DIRECTORY_SEPARATOR.ltrim($pattern, DIRECTORY_SEPARATOR), GLOB_BRACE | GLOB_NOSORT) ?: []);
@@ -62,6 +68,23 @@ class Glob extends AbstractTool
         }
 
         return implode("\n", $results);
+    }
+
+    /**
+     * Refuse a pattern that resolves outside the workspace.
+     */
+    private function refuseOutside(string $pattern, string $workspace): ?string
+    {
+        if (str_contains($pattern, '..')) {
+            return "Pattern '{$pattern}' may not contain '..' — patterns are resolved inside the workspace.";
+        }
+
+        // The literal part of the pattern is the directory it reads.
+        $literal = (string) strtok($pattern, '*?[{');
+        $base = dirname($literal);
+        $base = $base === '.' ? $workspace : rtrim($workspace.DIRECTORY_SEPARATOR.$base, DIRECTORY_SEPARATOR);
+
+        return $this->guard->checkRead($base);
     }
 
     private function globRecursive(string $workspace, string $pattern): array

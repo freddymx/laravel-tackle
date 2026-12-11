@@ -312,6 +312,7 @@ return [
         'storage/*',
         'vendor/*',
         '.git/*',
+        'bootstrap/cache/*',
     ],
 
     /*

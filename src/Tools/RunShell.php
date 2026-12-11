@@ -74,15 +74,89 @@ class RunShell extends AbstractTool
     {
         $allowlist = config('tackle.shell_allowlist', []);
 
-        if ($refusal = $this->commandGuard->check($command, $allowlist)) {
-            return $refusal;
-        }
+        // Every part of the command has to be allowed on its own. "php artisan;
+        // php artisan migrate:fresh" is two commands, and the second one is
+        // the interesting one — checking only the whole string lets it past.
+        foreach ($this->segments($command) as $segment) {
+            if ($refusal = $this->commandGuard->check($segment, $allowlist)) {
+                return $refusal;
+            }
 
-        if ($refusal = $this->checkArtisan($command)) {
-            return $refusal;
+            if ($refusal = $this->checkArtisan($segment)) {
+                return $refusal;
+            }
+
+            if ($refusal = $this->checkPackageScripts($segment)) {
+                return $refusal;
+            }
         }
 
         return $this->execute($command);
+    }
+
+    /**
+     * The command split on its shell operators.
+     *
+     * @return list<string>
+     */
+    private function segments(string $command): array
+    {
+        $parts = preg_split('/(?:\|\||&&|[;|&\n\r])/', $command) ?: [$command];
+
+        return array_values(array_filter(
+            array_map('trim', $parts),
+            fn (string $part): bool => $part !== '',
+        ));
+    }
+
+    /**
+     * Package managers run project-defined code.
+     *
+     * `composer run-script`, `npm run`, `npx <anything>` execute whatever the
+     * repository says to execute, with the application's environment — which
+     * holds its credentials. The shell allowlist names the tool, not the
+     * intent, so an entry of "npm" would otherwise permit "npm exec".
+     *
+     * In allowlist mode there is nobody to approve it, and a rule that only
+     * applies when a human is watching is not a rule.
+     */
+    private function checkPackageScripts(string $command): ?string
+    {
+        if (! preg_match('/^\s*(?:[\w.\/-]*\/)?(composer|npm|npx|yarn|pnpm)\b\s*(\S+)?/i', $command, $match)) {
+            return null;
+        }
+
+        $tool = strtolower($match[1]);
+        $subcommand = strtolower($match[2] ?? '');
+
+        if ($tool === 'npx') {
+            return "Refused: 'npx' runs a package straight from the registry, which is arbitrary code "
+                .'execution. Run the tool directly instead, or use an interactive session where each command is approved.';
+        }
+
+        $executes = [
+            'composer' => ['run-script', 'run', 'exec'],
+            'npm' => ['run', 'run-script', 'exec', 'install', 'ci', 'test', 'start'],
+            'yarn' => ['run', 'install', 'add'],
+            'pnpm' => ['run', 'install', 'add', 'exec'],
+        ];
+
+        if (in_array($subcommand, $executes[$tool] ?? [], true)) {
+            return "Refused: '{$tool} {$subcommand}' executes project-defined code — a script from "
+                .'composer.json or package.json — with the application\'s environment, including its credentials. '
+                .'In allowlist mode there is nobody to approve it. Run the underlying command through RunShell '
+                .'directly so it is visible, or use an interactive session.';
+        }
+
+        // composer install/update fire lifecycle scripts unless told not to.
+        if ($tool === 'composer'
+            && in_array($subcommand, ['install', 'update', 'require', 'remove'], true)
+            && ! str_contains($command, '--no-scripts')) {
+            return "Refused: 'composer {$subcommand}' runs lifecycle scripts (arbitrary PHP) unless --no-scripts "
+                .'is passed. Re-run it with --no-scripts if only the dependency change is needed.';
+        }
+
+        return null;
     }
 
     /**

@@ -18,7 +18,7 @@ class PathGuard
         );
 
         $this->protectedPatterns = config('tackle.protected_paths', [
-            '.env', '.env.*', 'storage/*', 'vendor/*', '.git/*',
+            '.env', '.env.*', 'storage/*', 'vendor/*', '.git/*', 'bootstrap/cache/*',
         ]);
     }
 
@@ -47,12 +47,29 @@ class PathGuard
         }
 
         $ws = $this->workspace();
-        $resolved = $this->resolve($path, $ws);
+
+        // Normalise before checking. A path that leaves the workspace has to
+        // be caught even when the file it names does not exist yet, because
+        // writing it is what creates it — and "../x" is not a path that
+        // realpath() can resolve.
+        $absolute = str_starts_with($path, DIRECTORY_SEPARATOR)
+            ? $path
+            : $ws.DIRECTORY_SEPARATOR.$path;
+
+        $normalised = $this->normalise($absolute);
+
+        if (! str_starts_with($normalised, $ws.DIRECTORY_SEPARATOR)
+            && $normalised !== $ws) {
+            return "Path '{$path}' is outside the workspace root '{$ws}'.";
+        }
+
+        $resolved = $this->resolve($normalised);
 
         if ($resolved === null) {
             return "Path '{$path}' could not be resolved to a real location.";
         }
 
+        // A normalised path can still point outside through a symlink.
         if (! str_starts_with($resolved, $ws.DIRECTORY_SEPARATOR)
             && $resolved !== $ws) {
             return "Path '{$path}' is outside the workspace root '{$ws}'.";
@@ -64,7 +81,7 @@ class PathGuard
         );
 
         foreach ($this->protectedPatterns as $pattern) {
-            if (fnmatch($pattern, $relative)) {
+            if ($this->matches($pattern, $relative)) {
                 return "Path '{$relative}' matches protected pattern '{$pattern}' and cannot be accessed.";
             }
         }
@@ -73,16 +90,65 @@ class PathGuard
     }
 
     /**
+     * Resolve the . and .. segments in a path, lexically.
+     *
+     * realpath() only answers for paths that exist, and it answers by
+     * following symlinks — neither of which helps with a file that is about
+     * to be created. This is the arithmetic: ".." removes the segment
+     * before it, and an absolute path can never climb above its root.
+     */
+    private function normalise(string $path): string
+    {
+        $absolute = str_starts_with($path, DIRECTORY_SEPARATOR);
+        $out = [];
+
+        foreach (explode(DIRECTORY_SEPARATOR, $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..') {
+                if ($out !== [] && end($out) !== '..') {
+                    array_pop($out);
+
+                    continue;
+                }
+
+                if ($absolute) {
+                    continue;
+                }
+
+                $out[] = '..';
+
+                continue;
+            }
+
+            $out[] = $segment;
+        }
+
+        $result = implode(DIRECTORY_SEPARATOR, $out);
+
+        return $absolute ? DIRECTORY_SEPARATOR.$result : $result;
+    }
+
+    /**
+     * Whether a path matches a glob, ignoring case.
+     *
+     * The filesystem may not be case-sensitive (macOS, Windows), and a
+     * credential file must not become readable because its name was typed in
+     * a different case: .ENV is .env on those systems.
+     */
+    private function matches(string $pattern, string $path): bool
+    {
+        return fnmatch(strtolower($pattern), strtolower($path));
+    }
+
+    /**
      * Resolve a path that may not exist yet by walking up to the
      * nearest existing ancestor and joining the remaining segments.
      */
-    private function resolve(string $path, string $ws): ?string
+    private function resolve(string $path): ?string
     {
-        // Absolute path provided directly.
-        if (! str_starts_with($path, DIRECTORY_SEPARATOR)) {
-            $path = $ws.DIRECTORY_SEPARATOR.$path;
-        }
-
         // realpath() only works for existing paths.
         if (file_exists($path)) {
             return realpath($path) ?: null;
@@ -120,11 +186,15 @@ class PathGuard
     /**
      * Whether a relative path matches any protected glob pattern.
      * Used by Glob / SearchCode to filter results.
+     *
+     * Matched the same way as check() — without FNM_PATHNAME, so `storage/*`
+     * covers everything under storage/, not just its direct children. A path
+     * that cannot be read must not be listed either.
      */
     public function isProtected(string $relativePath): bool
     {
         foreach ($this->protectedPatterns as $pattern) {
-            if (fnmatch($pattern, $relativePath, FNM_PATHNAME)) {
+            if ($this->matches($pattern, $relativePath)) {
                 return true;
             }
         }

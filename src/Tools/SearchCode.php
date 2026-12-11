@@ -55,6 +55,12 @@ class SearchCode extends AbstractTool
             ? $workspace.DIRECTORY_SEPARATOR.ltrim($subpath, DIRECTORY_SEPARATOR)
             : $workspace;
 
+        // The path argument names a directory to walk. Without a guard it
+        // is an exit: "../" reaches whatever is above the workspace.
+        if ($refusal = $this->guard->checkRead($searchDir)) {
+            return $refusal;
+        }
+
         if (! is_dir($searchDir) && ! is_file($searchDir)) {
             return "Path '{$subpath}' does not exist within the workspace.";
         }
