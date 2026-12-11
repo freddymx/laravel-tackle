@@ -5,6 +5,8 @@ namespace Tackle\Healing;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
+use Tackle\Support\GitScope;
+use Tackle\Support\SecretScan;
 use Tackle\Support\TestOutputParser;
 use Throwable;
 
@@ -271,11 +273,28 @@ class SandboxRunner
     }
 
     /**
-     * Stage all changes in the worktree and commit them.
+     * Stage the changes the heal made and commit them.
+     *
+     * Scoped on purpose: `git add -A` in the worktree would stage anything
+     * that happens to be there — the .env and vendor symlinks this runner
+     * creates for the test suite included. Only the files that actually
+     * changed, minus the ones that must never be committed, are staged.
      */
     public function commit(string $worktreePath, string $message): void
     {
-        Process::path($worktreePath)->run(['git', 'add', '-A']);
+        $files = GitScope::withoutProtected(GitScope::changedFiles($worktreePath));
+
+        if ($files === []) {
+            throw new RuntimeException('The heal produced no changes to commit.');
+        }
+
+        // A heal is pushed to a remote branch. A credential in the change
+        // would be published with it.
+        if ($refusal = SecretScan::refusal(SecretScan::scanChanges($worktreePath, $files))) {
+            throw new RuntimeException($refusal);
+        }
+
+        Process::path($worktreePath)->run(['git', 'add', '--', ...$files]);
 
         $result = Process::path($worktreePath)
             ->timeout(30)
@@ -354,8 +373,10 @@ class SandboxRunner
             $response = Http::withToken($token)
                 ->withHeaders(['Accept' => 'application/vnd.github+json'])
                 ->post("https://api.github.com/repos/{$owner}/{$repo}/pulls", [
-                    'title' => $title,
-                    'body' => $body,
+                    // The PR body is public, and it quotes the failure that
+                    // caused the heal — which may carry a credential.
+                    'title' => SecretRedactor::redact($title),
+                    'body' => SecretRedactor::redact($body),
                     'head' => $branchName,
                     'base' => $baseBranch,
                 ]);

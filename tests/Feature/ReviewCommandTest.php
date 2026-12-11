@@ -9,12 +9,6 @@ use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Tackle\Agents\ReviewAgent;
 use Tackle\Tests\Fakes\FakeUsage;
-use Tackle\Tools\EditFile;
-use Tackle\Tools\Glob;
-use Tackle\Tools\ReadFile;
-use Tackle\Tools\RunShell;
-use Tackle\Tools\SearchCode;
-use Tackle\Tools\WriteFile;
 
 // ---------------------------------------------------------------------------
 // ReviewAgent — tool set is read-only
@@ -22,14 +16,16 @@ use Tackle\Tools\WriteFile;
 
 it('ReviewAgent only exposes read-only tools', function () {
     $agent = app(ReviewAgent::class);
-    $tools = collect($agent->tools())->map(fn ($t) => get_class($t));
+    // The tools are wrapped in the safety layer, so they are identified by
+    // the name they dispatch under rather than by their class.
+    $tools = collect($agent->tools())->map(fn ($t) => $t->name());
 
-    expect($tools)->toContain(ReadFile::class)
-        ->toContain(Glob::class)
-        ->toContain(SearchCode::class)
-        ->not->toContain(EditFile::class)
-        ->not->toContain(WriteFile::class)
-        ->not->toContain(RunShell::class);
+    expect($tools)->toContain('ReadFile')
+        ->toContain('Glob')
+        ->toContain('SearchCode')
+        ->not->toContain('EditFile')
+        ->not->toContain('WriteFile')
+        ->not->toContain('RunShell');
 });
 
 it('ReviewAgent messages returns empty iterable', function () {

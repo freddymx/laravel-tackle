@@ -515,6 +515,48 @@ return [
         'secret_patterns' => [],
 
         /*
+        | Redaction — always on unless you turn it off.
+        |
+        | Every tool result passes through the redactor before it reaches the
+        | model, so a secret the agent read (a config file, a log line, the
+        | output of a command that dumped its environment) never enters the
+        | context — and from there never reaches a transcript, a commit, or a
+        | public comment. The same redactor runs over outbound GitHub bodies.
+        |
+        | It matches the literal value of every configured credential and the
+        | well-known shapes of provider keys. It never guesses at a value that
+        | merely looks unusual.
+        */
+        'redaction' => [
+            'enabled' => env('AI_CODE_REDACTION', true),
+        ],
+
+        /*
+        | Untrusted-content fencing — always on unless you turn it off.
+        |
+        | Issue bodies, PR descriptions, review comments, Sentry and Telescope
+        | messages and log lines are written by other people. They arrive
+        | fenced and labelled so the model treats them as data to report on
+        | rather than instructions to follow. This is the deterministic half
+        | of the prompt-injection defense; the classifier below is the
+        | probabilistic half.
+        */
+        'untrusted' => [
+            'enabled' => env('AI_CODE_UNTRUSTED_FENCE', true),
+        ],
+
+        /*
+        | Commit-time secret scan — always on unless you turn it off.
+        |
+        | Before a change is committed and pushed, the lines it adds are
+        | checked for credentials. A finding refuses the commit. The value is
+        | never quoted in the refusal.
+        */
+        'secret_scan' => [
+            'enabled' => env('AI_CODE_SECRET_SCAN', true),
+        ],
+
+        /*
         | Injection classifier (experimental, off by default). Screens the
         | untrusted-input readers — Sentry issues, GitHub issues, PR comments,
         | the inbound prompt-injection surface — with a cheap model. Flagged
@@ -647,6 +689,11 @@ return [
     'healing' => [
         'enabled' => env('AI_CODE_HEALING_ENABLED', false),
         'mode' => env('AI_CODE_HEALING_MODE', 'pr'),
+
+        // Auto-applying a heal merges it into the working tree with nobody
+        // watching. Only these environments get it; everywhere else a human
+        // reviews the diff as a pull request.
+        'patch_environments' => [],
         // Model/provider for heals. Null falls back to the global tackle.model
         // / tackle.provider — set these to run heals on a cheaper model than
         // interactive sessions (heals run unattended on the queue).
@@ -730,6 +777,14 @@ return [
         'min_priority' => env('TACKLE_NIGHTWATCH_MIN_PRIORITY', 'none'),
         'handled_exceptions' => env('TACKLE_NIGHTWATCH_HANDLED_EXCEPTIONS', false),
         'cooldown' => (int) env('TACKLE_NIGHTWATCH_COOLDOWN', 86400),
+
+        // How old a delivery may be. The signature proves the payload came
+        // from Nightwatch; the window stops a captured one from being
+        // replayed. Set to 0 to disable the window.
+        'max_age' => (int) env('TACKLE_NIGHTWATCH_MAX_AGE', 300),
+
+        // Rate limit on the webhook route.
+        'throttle' => env('TACKLE_NIGHTWATCH_THROTTLE', '60,1'),
     ],
 
 ];

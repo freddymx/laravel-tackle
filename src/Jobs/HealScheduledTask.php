@@ -2,6 +2,8 @@
 
 namespace Tackle\Jobs;
 
+use Tackle\Support\UntrustedContent;
+
 class HealScheduledTask extends AbstractHealJob
 {
     public function __construct(
@@ -51,6 +53,10 @@ class HealScheduledTask extends AbstractHealJob
 
     protected function agentPrompt(): string
     {
+        // Fenced: an exception message carries whatever input caused it.
+        $message = UntrustedContent::wrap($this->exceptionMessage, 'exception message');
+        $trace = UntrustedContent::wrap($this->exceptionTrace, 'stack trace');
+
         return <<<PROMPT
         A scheduled Laravel command has failed and needs a code fix.
 
@@ -58,10 +64,11 @@ class HealScheduledTask extends AbstractHealJob
         **Description:** {$this->taskDescription}
 
         **Exception class:** {$this->exceptionClass}
-        **Exception message:** {$this->exceptionMessage}
+        **Exception message:**
+        {$message}
 
         **Stack trace:**
-        {$this->exceptionTrace}
+        {$trace}
 
         Please diagnose the root cause, locate the command class in the codebase, apply the minimal fix, run the tests, and provide a brief summary of what you changed.
         PROMPT;

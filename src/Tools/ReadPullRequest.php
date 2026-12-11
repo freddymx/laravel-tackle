@@ -5,6 +5,7 @@ namespace Tackle\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Tools\Request;
 use Tackle\Support\GitHubClient;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 class ReadPullRequest extends AbstractTool
@@ -83,7 +84,7 @@ class ReadPullRequest extends AbstractTool
                 return 'No open pull requests found.';
             }
 
-            return collect($prs)->map(function (array $pr): string {
+            $list = collect($prs)->map(function (array $pr): string {
                 $number = $pr['number'] ?? '?';
                 $title = $pr['title'] ?? '?';
                 $branch = $pr['head']['ref'] ?? '?';
@@ -93,6 +94,8 @@ class ReadPullRequest extends AbstractTool
 
                 return "[{$updated}] #{$number} [{$branch} → {$base}] {$title} (by {$author})";
             })->implode("\n");
+
+            return UntrustedContent::wrap($list, 'GitHub pull request list');
         } catch (Throwable $e) {
             return 'Error listing pull requests: '.$e->getMessage();
         }
@@ -118,7 +121,7 @@ class ReadPullRequest extends AbstractTool
         }
 
         if ($body) {
-            $output .= "\n\n{$body}";
+            $output .= "\n\n".UntrustedContent::wrap($body, "GitHub pull request #{$number} body");
         }
 
         if (! empty($comments)) {
@@ -127,7 +130,8 @@ class ReadPullRequest extends AbstractTool
                 $login = $comment['user']['login'] ?? '?';
                 $created = $comment['created_at'] ?? '';
                 $text = trim($comment['body'] ?? '');
-                $output .= "\n\n[{$created}] {$login}:\n{$text}";
+                $output .= "\n\n[{$created}] {$login}:\n"
+                    .UntrustedContent::wrap($text, "comment by @{$login} on GitHub pull request #{$number}");
             }
         }
 

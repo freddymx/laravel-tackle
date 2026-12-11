@@ -4,6 +4,7 @@ namespace Tackle\Review;
 
 use RuntimeException;
 use Tackle\Support\GitHubClient;
+use Tackle\Support\SecretRedactor;
 
 class ReviewPublisher
 {
@@ -35,7 +36,9 @@ class ReviewPublisher
                     'path' => $finding->path,
                     'line' => $finding->line,
                     'side' => 'RIGHT',
-                    'body' => $finding->toComment(),
+                    // A review comment is public: a credential the model read
+                    // must not be quoted back into the thread.
+                    'body' => SecretRedactor::redact($finding->toComment()),
                 ];
             } else {
                 $unanchored[] = $finding;
@@ -47,7 +50,7 @@ class ReviewPublisher
         $response = $this->client->post("repos/{$repo}/pulls/{$pr->number}/reviews", array_filter([
             'commit_id' => $pr->headSha,
             'event' => 'COMMENT',
-            'body' => $this->body($review, $unanchored, $incremental)."\n\n".ReviewHistory::marker($pr->headSha),
+            'body' => SecretRedactor::redact($this->body($review, $unanchored, $incremental)."\n\n".ReviewHistory::marker($pr->headSha)),
             'comments' => $comments,
         ], fn ($value) => $value !== '' && $value !== []));
 

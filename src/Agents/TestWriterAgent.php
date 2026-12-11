@@ -11,6 +11,7 @@ use Tackle\Attributes\AiProvider;
 use Tackle\Attributes\Workspace;
 use Tackle\Contracts\CodingAgent;
 use Tackle\Support\AppMap;
+use Tackle\Support\EventedTool;
 use Tackle\Support\PathGuard;
 use Tackle\Support\ProjectMemory;
 use Tackle\Tools\DescribeModels;
@@ -55,14 +56,14 @@ class TestWriterAgent implements CodingAgent, HasProviderOptions
 
     public function tools(): iterable
     {
-        return [
+        return EventedTool::wrap([
             $this->readFile,
             $this->glob,
             $this->describeModels,
             $this->searchCode,
             $this->writeFile,
             $this->runTests,
-        ];
+        ]);
     }
 
     public function instructions(): string

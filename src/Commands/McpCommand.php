@@ -8,6 +8,8 @@ use Laravel\Ai\Contracts\Tool;
 use Tackle\Contracts\InteractionPolicy;
 use Tackle\Mcp\McpServer;
 use Tackle\Support\DenyInteraction;
+use Tackle\Support\EventedTool;
+use Tackle\Support\ShieldedTool;
 use Tackle\Tools\AskUser;
 use Tackle\Tools\ConfirmAction;
 
@@ -72,7 +74,11 @@ class McpCommand extends Command
             $tools[] = $this->laravel->make($class);
         }
 
-        return $tools;
+        // The MCP path gets the same safety layer as an interactive session:
+        // pre_tool hooks, the ToolCalling veto, the result cap, and secret
+        // redaction. Without this, a policy hook an application defines is
+        // silently not applied to every tool an external client can call.
+        return EventedTool::wrap(ShieldedTool::wrap($tools));
     }
 
     private function packageVersion(): string

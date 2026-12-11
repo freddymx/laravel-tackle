@@ -5,6 +5,7 @@ namespace Tackle\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Tools\Request;
 use Tackle\Support\GitHubClient;
+use Tackle\Support\SecretRedactor;
 use Throwable;
 
 class CreateGitHubIssue extends AbstractTool
@@ -45,10 +46,12 @@ class CreateGitHubIssue extends AbstractTool
         $labels = $request->array('labels', []);
         $repo = $this->client->repo();
 
-        $payload = ['title' => $title];
+        // An issue body is public: it must not carry a credential the agent
+        // read along the way.
+        $payload = ['title' => SecretRedactor::redact($title)];
 
         if ($body !== '') {
-            $payload['body'] = $body;
+            $payload['body'] = SecretRedactor::redact($body);
         }
 
         if (! empty($labels)) {

@@ -33,7 +33,9 @@ function nightwatchExceptionPayload(array $overrides = []): array
 {
     return array_replace_recursive([
         'event' => 'issue.opened',
-        'timestamp' => '2026-08-21T10:00:00+00:00',
+        // The webhook window only accepts a recent delivery, so the payload
+        // is stamped with now rather than a fixed date.
+        'timestamp' => now()->toIso8601String(),
         'payload' => [
             'webhook_id' => 'wh_1',
             'application_id' => 'app_1',
@@ -66,7 +68,9 @@ function nightwatchPerformancePayload(array $overrides = []): array
 {
     return array_replace_recursive([
         'event' => 'issue.opened',
-        'timestamp' => '2026-08-21T10:00:00+00:00',
+        // The webhook window only accepts a recent delivery, so the payload
+        // is stamped with now rather than a fixed date.
+        'timestamp' => now()->toIso8601String(),
         'payload' => [
             'application_id' => 'app_1',
             'issue' => [

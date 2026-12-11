@@ -45,6 +45,10 @@ class NightwatchWebhookController
             return $this->skip($reason, $issue);
         }
 
+        if ($reason = $this->stale($this->timestamp($body))) {
+            return $this->skip($reason, $issue);
+        }
+
         // Nightwatch dedupes occurrences into one issue, but `issue.reopened`
         // can fire repeatedly on a flapping issue. The cooldown makes sure that
         // costs one agent run, not one per flap. Cache::add is atomic, so two
@@ -92,6 +96,43 @@ class NightwatchWebhookController
             && $issue->isHandled()
             && ! config('tackle.nightwatch.handled_exceptions', false)) {
             return 'exception was handled by the application';
+        }
+
+        return null;
+    }
+
+    /**
+     * The delivery timestamp, when the payload carries one.
+     */
+    private function timestamp(array $body): ?string
+    {
+        return is_string($body['timestamp'] ?? null) ? $body['timestamp'] : null;
+    }
+
+    /**
+     * Whether the delivery is too old to act on.
+     *
+     * The signature proves the payload came from Nightwatch; it does not stop
+     * a captured delivery from being replayed hours later. A window on the
+     * delivery timestamp does. The cooldown below covers repeat deliveries of
+     * the same issue; this covers a replay of the same request.
+     */
+    private function stale(?string $timestamp): ?string
+    {
+        $maxAge = (int) config('tackle.nightwatch.max_age', 300);
+
+        if ($maxAge <= 0 || $timestamp === null) {
+            return null;
+        }
+
+        $time = strtotime($timestamp);
+
+        if ($time === false) {
+            return 'the delivery timestamp could not be read';
+        }
+
+        if (abs(time() - $time) > $maxAge) {
+            return "the delivery is outside the {$maxAge}s window";
         }
 
         return null;

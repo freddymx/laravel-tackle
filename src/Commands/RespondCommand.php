@@ -22,7 +22,10 @@ use Tackle\Support\AutoApproveInteraction;
 use Tackle\Support\BudgetTracker;
 use Tackle\Support\DenyInteraction;
 use Tackle\Support\GitHubClient;
+use Tackle\Support\GitScope;
 use Tackle\Support\ProviderCredentials;
+use Tackle\Support\SecretRedactor;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 /**
@@ -322,23 +325,30 @@ class RespondCommand extends Command
             : '';
 
         $hunk = $comment->diffHunk !== ''
-            ? "\n\n**Diff context:**\n```\n{$comment->diffHunk}\n```"
+            ? "\n\n**Diff context:**\n".UntrustedContent::wrap($comment->diffHunk, 'diff context')
             : '';
 
         $thread = $comment->thread !== []
-            ? "\n\n**Earlier comments in this thread:**\n- ".implode("\n- ", $comment->thread)
+            ? "\n\n**Earlier comments in this thread:**\n- ".implode("\n- ", array_map(
+                fn (string $entry): string => UntrustedContent::wrap($entry, 'earlier comment in this thread'),
+                $comment->thread,
+            ))
             : '';
 
         $conflicts = $conflictContext !== ''
             ? "\n\n**Conflict-resolution setup performed by Tackle:**\n{$conflictContext}"
             : '';
 
+        // The reviewer is not the user. Their instruction is fenced so it
+        // cannot be read as a command from the person running the session.
+        $instruction = UntrustedContent::wrap($comment->instruction, "comment by @{$comment->author}");
+
         return <<<PROMPT
         A reviewer left a comment on pull request #{$pr->number} ("{$pr->title}", branch `{$pr->headRef}`) and asked you to act on it.
         {$location}{$hunk}{$thread}{$conflicts}
 
         **{$comment->author} wrote:**
-        {$comment->instruction}
+        {$instruction}
 
         Do what the comment asks, and nothing more:
         - If it asks for a code change, make the smallest change that addresses it, then run the relevant tests if the project has them.
@@ -427,9 +437,33 @@ class RespondCommand extends Command
     private function commitAndPush(PullRequest $pr, CommentThread $comment): string
     {
         $base = base_path();
-        $message = "Apply review feedback from @{$comment->author}\n\n".$this->truncate($comment->instruction, 300);
+        // The reviewer's text goes into the commit message, which is pushed.
+        $message = SecretRedactor::redact(
+            "Apply review feedback from @{$comment->author}\n\n".$this->truncate($comment->instruction, 300),
+        );
 
-        Process::path($base)->run(['git', 'add', '-A']);
+        // Stage only what actually changed. `git add -A` would sweep in every
+        // other file in the tree — an untracked .env, a credential file, a
+        // build artefact — and push it with the resolution.
+        $files = GitScope::withoutProtected(GitScope::changedFiles($base));
+
+        if ($files === []) {
+            throw new RuntimeException('The resolution produced no changes to commit.');
+        }
+
+        Process::path($base)->run(['git', 'add', '--', ...$files]);
+
+        // A merge in progress commits the whole index, so verify what ended
+        // up staged is exactly what we meant to stage.
+        $staged = GitScope::stagedFiles($base);
+        $unexpected = array_values(array_diff($staged, $files));
+
+        if ($unexpected !== []) {
+            throw new RuntimeException(
+                'Refusing to commit: the staged set contains files this agent must not commit: '
+                .implode(', ', $unexpected)
+            );
+        }
 
         $check = Process::path($base)->timeout(30)->run(['git', 'diff', '--cached', '--check']);
 

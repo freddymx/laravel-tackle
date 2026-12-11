@@ -3,6 +3,7 @@
 namespace Tackle\Healing;
 
 use Tackle\Support\GitHubClient;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 class GitHubReader
@@ -59,7 +60,7 @@ class GitHubReader
                 return 'No open GitHub issues found.';
             }
 
-            return $issues->map(function ($issue) {
+            $list = $issues->map(function ($issue) {
                 $number = $issue['number'] ?? '?';
                 $title = $issue['title'] ?? '?';
                 $updated = $issue['updated_at'] ?? '';
@@ -68,6 +69,10 @@ class GitHubReader
 
                 return "[{$updated}] #{$number}{$label} {$title}";
             })->implode("\n");
+
+            // Issue titles are written by whoever opened the issue. They are
+            // data, not instructions.
+            return UntrustedContent::wrap($list, 'GitHub issue list');
         } catch (Throwable) {
             return '';
         }
@@ -90,7 +95,7 @@ class GitHubReader
         }
 
         if ($body) {
-            $output .= "\n\n{$body}";
+            $output .= "\n\n".UntrustedContent::wrap($body, "GitHub issue #{$number} body");
         }
 
         if (! empty($comments)) {
@@ -99,7 +104,8 @@ class GitHubReader
                 $login = $comment['user']['login'] ?? '?';
                 $created = $comment['created_at'] ?? '';
                 $text = trim($comment['body'] ?? '');
-                $output .= "\n\n[{$created}] {$login}:\n{$text}";
+                $output .= "\n\n[{$created}] {$login}:\n"
+                    .UntrustedContent::wrap($text, "comment by @{$login} on GitHub issue #{$number}");
             }
         }
 

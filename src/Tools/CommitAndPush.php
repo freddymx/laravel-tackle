@@ -9,6 +9,7 @@ use Laravel\Ai\Tools\Request;
 use Tackle\Contracts\InteractionPolicy;
 use Tackle\Support\PathGuard;
 use Tackle\Support\ScopedGitCommit;
+use Tackle\Support\SecretScan;
 
 class CommitAndPush extends AbstractTool
 {
@@ -74,6 +75,13 @@ class CommitAndPush extends AbstractTool
                     return 'None of the selected files has changes to commit — the remote branch already contains them.';
                 }
             }
+        }
+
+        // The commit is pushed to a remote. A credential in the change would
+        // be published the moment the push lands — refuse before asking the
+        // user to approve it.
+        if ($refusal = SecretScan::refusal(SecretScan::scanChanges($path, $files))) {
+            return $refusal;
         }
 
         if (! $this->previewAndConfirm($git, $branch, $files)) {

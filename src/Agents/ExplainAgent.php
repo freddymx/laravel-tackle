@@ -10,6 +10,7 @@ use Tackle\Attributes\AiModel;
 use Tackle\Attributes\AiProvider;
 use Tackle\Attributes\Workspace;
 use Tackle\Contracts\CodingAgent;
+use Tackle\Support\EventedTool;
 use Tackle\Support\PathGuard;
 use Tackle\Support\ProjectMemory;
 use Tackle\Tools\Glob;
@@ -48,7 +49,7 @@ class ExplainAgent implements CodingAgent, HasProviderOptions
 
     public function tools(): iterable
     {
-        return [$this->readFile, $this->glob, $this->searchCode];
+        return EventedTool::wrap([$this->readFile, $this->glob, $this->searchCode]);
     }
 
     public function instructions(): string

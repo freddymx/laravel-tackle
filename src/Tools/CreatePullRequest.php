@@ -10,6 +10,8 @@ use Tackle\Support\GitHubClient;
 use Tackle\Support\PathGuard;
 use Tackle\Support\RedGreenProof;
 use Tackle\Support\ScopedGitCommit;
+use Tackle\Support\SecretRedactor;
+use Tackle\Support\SecretScan;
 use Throwable;
 
 class CreatePullRequest extends AbstractTool
@@ -77,6 +79,13 @@ class CreatePullRequest extends AbstractTool
             return $e->getMessage();
         }
 
+        // The commit is pushed to a remote. If the change carries a
+        // credential the agent read along the way, publishing it is the one
+        // mistake that cannot be undone by a follow-up commit.
+        if ($refusal = SecretScan::refusal(SecretScan::scanChanges($this->pathGuard->workspace(), $files))) {
+            return $refusal;
+        }
+
         $escapedBranch = escapeshellarg($branch);
 
         // Check there's something to commit
@@ -120,7 +129,10 @@ class CreatePullRequest extends AbstractTool
             // so appending unconditionally produced PRs closing the same issue
             // twice. GitHub accepts any of its closing keywords, so check for
             // all of them rather than only the one this tool writes.
-            $prBody = $body.RedGreenProof::markdown($proof);
+            // A PR body is public. If the model quoted a credential it read
+            // along the way, that value must not reach GitHub.
+            $prBodyRaw = $body.RedGreenProof::markdown($proof);
+            $prBody = SecretRedactor::redact($prBodyRaw);
 
             if ($issueNumber > 0 && ! $this->alreadyCloses($body, $issueNumber)) {
                 $prBody .= "\n\nCloses #{$issueNumber}";
@@ -128,7 +140,7 @@ class CreatePullRequest extends AbstractTool
 
             // Open PR via GitHub API
             $response = $this->client->post("repos/{$repo}/pulls", [
-                'title' => $title,
+                'title' => SecretRedactor::redact($title),
                 'body' => $prBody,
                 'head' => $branch,
                 'base' => $base,
@@ -152,7 +164,11 @@ class CreatePullRequest extends AbstractTool
 
             $prUrl = $response->json('html_url', '');
 
-            return "Pull request opened: {$prUrl}";
+            $note = $prBody === $prBodyRaw
+                ? ''
+                : ' Note: secret-looking values in the description were replaced with [REDACTED] before publishing.';
+
+            return "Pull request opened: {$prUrl}{$note}";
         } catch (Throwable $e) {
             return 'Error opening pull request: '.$e->getMessage();
         }

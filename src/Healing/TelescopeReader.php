@@ -3,6 +3,7 @@
 namespace Tackle\Healing;
 
 use Illuminate\Support\Facades\DB;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 class TelescopeReader
@@ -29,7 +30,7 @@ class TelescopeReader
                 return 'No recent Telescope exception entries found.';
             }
 
-            return $rows->map(function ($row) {
+            $list = $rows->map(function ($row) {
                 $content = json_decode($row->content ?? '{}', true) ?? [];
                 $class = $content['class'] ?? '';
                 $message = $content['message'] ?? '';
@@ -37,6 +38,8 @@ class TelescopeReader
 
                 return "[{$when}] {$class}: {$message}";
             })->implode("\n");
+
+            return UntrustedContent::wrap($list, 'Telescope exception entries');
         } catch (Throwable) {
             return '';
         }
@@ -71,7 +74,7 @@ class TelescopeReader
                 ->map(fn ($f) => ($f['file'] ?? '?').':'.($f['line'] ?? '?').' '.($f['function'] ?? ''))
                 ->implode("\n");
 
-            return trim("Telescope exception entry:\nClass: {$class}\nMessage: {$message}\nTrace:\n{$trace}");
+            return trim("Telescope exception entry:\nClass: {$class}\nMessage: ".UntrustedContent::wrap($message, 'Telescope exception message')."\nTrace:\n{$trace}");
         } catch (Throwable) {
             return '';
         }

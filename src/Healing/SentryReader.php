@@ -3,6 +3,7 @@
 namespace Tackle\Healing;
 
 use Illuminate\Support\Facades\Http;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 class SentryReader
@@ -106,12 +107,14 @@ class SentryReader
             $requestLine = "\nRequest: {$method} {$url}";
         }
 
-        $output = "Sentry issue #{$event['groupID']} — {$class}: {$message}";
+        // An exception message routinely embeds user input, and a breadcrumb
+        // is whatever the request carried. Both are attacker-influenced.
+        $output = "Sentry issue #{$event['groupID']} — {$class}: ".UntrustedContent::wrap($message, 'Sentry exception message');
         $output .= $requestLine;
         $output .= "\n\nStacktrace (most recent first):\n{$stacktrace}";
 
         if ($crumbs) {
-            $output .= "\n\nBreadcrumbs:\n{$crumbs}";
+            $output .= "\n\nBreadcrumbs:\n".UntrustedContent::wrap($crumbs, 'Sentry breadcrumbs');
         }
 
         return trim($output);

@@ -3,6 +3,7 @@
 namespace Tackle\Review;
 
 use Tackle\Support\GitHubClient;
+use Tackle\Support\SecretRedactor;
 use Throwable;
 
 class CommentResponder
@@ -21,6 +22,10 @@ class CommentResponder
         $repo = $this->client->repo();
 
         try {
+            // The reply is posted publicly, verbatim from the model. Redact
+            // before it leaves, so a credential the agent read is not published.
+            $body = SecretRedactor::redact($body);
+
             $response = $comment->type === 'review'
                 ? $this->client->post("repos/{$repo}/pulls/{$prNumber}/comments/{$comment->commentId}/replies", ['body' => $body])
                 : $this->client->post("repos/{$repo}/issues/{$prNumber}/comments", ['body' => $body]);

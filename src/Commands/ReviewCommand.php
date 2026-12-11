@@ -19,6 +19,7 @@ use Tackle\Review\ReviewHistory;
 use Tackle\Review\ReviewPublisher;
 use Tackle\Support\BudgetTracker;
 use Tackle\Support\ProviderCredentials;
+use Tackle\Support\UntrustedContent;
 use Tackle\Support\Utf8;
 use Throwable;
 
@@ -360,6 +361,11 @@ class ReviewCommand extends Command
         $previous = $this->previousFindingsContext($incremental, $previousComments);
         $structured = $this->needsStructuredFindings() ? $this->structuredInstruction() : '';
 
+        // The diff is written by whoever opened the pull request. A comment
+        // hidden in a changed line is the same injection as one in the PR
+        // description, so it is fenced the same way.
+        $fenced = UntrustedContent::wrap($diff, 'pull request diff');
+
         return <<<PROMPT
         Please review the following git diff.
 
@@ -369,7 +375,7 @@ class ReviewCommand extends Command
         Before commenting on any changed function or class, read the full file for context.
 
         <diff>
-        {$diff}
+        {$fenced}
         </diff>{$structured}
         PROMPT;
     }
@@ -396,7 +402,7 @@ class ReviewCommand extends Command
         $context = "\n**Branch:** {$pr->headRef} → {$pr->baseRef}";
 
         if ($pr->body !== '') {
-            $context .= "\n\n**PR description:**\n{$pr->body}\n";
+            $context .= "\n\n**PR description:**\n".UntrustedContent::wrap($pr->body, 'pull request description')."\n";
         }
 
         return $context;

@@ -184,6 +184,8 @@ beforeEach(function () {
     config()->set('tackle.healing.baseline', true);
     config()->set('tackle.healing.max_files', 20);
     config()->set('tackle.healing.max_diff_lines', 400);
+    // Auto-applying a heal is opt-in per environment.
+    config()->set('tackle.healing.patch_environments', ['testing']);
 });
 
 it('auto-applies a clean heal in patch mode', function () {

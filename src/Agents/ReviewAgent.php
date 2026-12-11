@@ -11,6 +11,7 @@ use Tackle\Attributes\AiProvider;
 use Tackle\Attributes\Workspace;
 use Tackle\Contracts\CodingAgent;
 use Tackle\Support\AppMap;
+use Tackle\Support\EventedTool;
 use Tackle\Support\PathGuard;
 use Tackle\Support\ProjectMemory;
 use Tackle\Tools\DescribeModels;
@@ -51,12 +52,12 @@ class ReviewAgent implements CodingAgent, HasProviderOptions
 
     public function tools(): iterable
     {
-        return [
+        return EventedTool::wrap([
             $this->readFile,
             $this->glob,
             $this->searchCode,
             $this->describeModels,
-        ];
+        ]);
     }
 
     public function instructions(): string

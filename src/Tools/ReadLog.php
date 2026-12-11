@@ -4,6 +4,7 @@ namespace Tackle\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Tools\Request;
+use Tackle\Support\UntrustedContent;
 use Tackle\Support\Utf8;
 
 class ReadLog extends AbstractTool
@@ -51,6 +52,9 @@ class ReadLog extends AbstractTool
                 : 'The log file is empty.';
         }
 
-        return Utf8::clean(implode("\n", $tail));
+        // Log lines carry whatever the request contained: a user-agent, a
+        // query string, a submitted body. Treated as untrusted data so a
+        // crafted request cannot speak as the user.
+        return UntrustedContent::wrap(Utf8::clean(implode("\n", $tail)), 'application log');
     }
 }

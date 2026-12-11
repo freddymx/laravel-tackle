@@ -177,6 +177,9 @@ class TackleServiceProvider extends PackageServiceProvider
         }
 
         $middleware = array_merge(
+            // The route is reachable by anyone who knows the URL, so the
+            // number of deliveries it accepts is bounded.
+            ['throttle:'.config('tackle.nightwatch.throttle', '60,1')],
             (array) config('tackle.nightwatch.middleware', []),
             [VerifyNightwatchSignature::class],
         );

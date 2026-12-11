@@ -4,6 +4,7 @@ namespace Tackle\Jobs;
 
 use Illuminate\Support\Facades\Log;
 use Tackle\Healing\NightwatchIssue;
+use Tackle\Support\UntrustedContent;
 
 /**
  * Heals an issue reported by Laravel Nightwatch.
@@ -71,7 +72,9 @@ class HealNightwatchIssue extends AbstractHealJob
 
     private function exceptionPrompt(): string
     {
-        $facts = $this->issue->describe();
+        // The issue's message and title come from production: they embed
+        // whatever input produced the failure.
+        $facts = UntrustedContent::wrap($this->issue->describe(), 'Nightwatch issue report');
 
         return <<<PROMPT
         A production exception has been reported by Laravel Nightwatch and needs a code fix.
@@ -92,7 +95,7 @@ class HealNightwatchIssue extends AbstractHealJob
 
     private function performancePrompt(): string
     {
-        $facts = $this->issue->describe();
+        $facts = UntrustedContent::wrap($this->issue->describe(), 'Nightwatch issue report');
 
         return <<<PROMPT
         Laravel Nightwatch has flagged a performance problem in production that needs

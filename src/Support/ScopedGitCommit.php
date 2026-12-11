@@ -97,7 +97,10 @@ class ScopedGitCommit
             );
         }
 
-        array_push($command, 'commit', '--only', '-m', $message, '--', ...$files);
+        // The message is written to the repository and pushed with it. A
+        // credential quoted into it would be published just as surely as one
+        // in a file.
+        array_push($command, 'commit', '--only', '-m', SecretRedactor::redact($message), '--', ...$files);
 
         return Process::path($workspace)->run($command);
     }

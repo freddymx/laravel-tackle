@@ -90,6 +90,19 @@ abstract class AbstractHealJob implements ShouldQueue
         $testsPassed = false;
         $mode = config('tackle.healing.mode', 'pr');
 
+        // Auto-applying a heal merges it into the working tree with nobody
+        // watching. Only the environments that name themselves get it;
+        // everywhere else a human reviews the diff as a pull request.
+        if ($mode === 'patch') {
+            $allowed = (array) config('tackle.healing.patch_environments', []);
+
+            if (! in_array(app()->environment(), $allowed, true)) {
+                Log::info('Tackle Healer: patch mode is not enabled for the '.app()->environment().' environment — opening a pull request instead.');
+
+                $mode = 'pr';
+            }
+        }
+
         try {
             $worktreePath = $runner->prepare($branchName);
 

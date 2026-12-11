@@ -3,6 +3,7 @@
 namespace Tackle\Jobs;
 
 use Illuminate\Support\Facades\Log;
+use Tackle\Support\UntrustedContent;
 use Throwable;
 
 class HealJobFailure extends AbstractHealJob
@@ -59,6 +60,12 @@ class HealJobFailure extends AbstractHealJob
             ? "\n\nYou can call ReadTelescopeEntry with job_uuid=\"{$this->jobUuid}\" if you need richer context."
             : '';
 
+        // The exception message embeds whatever input caused the failure,
+        // which means someone else's text reaches the prompt. Fenced, like
+        // every other piece of untrusted content.
+        $message = UntrustedContent::wrap($this->exceptionMessage, 'exception message');
+        $trace = UntrustedContent::wrap($this->exceptionTrace, 'stack trace');
+
         return <<<PROMPT
         A queue job has failed and needs a code fix.
 
@@ -66,10 +73,11 @@ class HealJobFailure extends AbstractHealJob
         **Job UUID:** {$this->jobUuid}
 
         **Exception class:** {$this->exceptionClass}
-        **Exception message:** {$this->exceptionMessage}
+        **Exception message:**
+        {$message}
 
         **Stack trace:**
-        {$this->exceptionTrace}
+        {$trace}
         {$telescopeHint}
 
         Please diagnose the root cause, apply the minimal fix, run the tests, and provide a brief summary of what you changed.

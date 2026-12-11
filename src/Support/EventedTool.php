@@ -137,7 +137,12 @@ class EventedTool implements Tool
 
         $start = microtime(true);
 
-        $result = ToolOutput::cap((string) $this->inner->handle($request), $this->name());
+        // Secrets are scrubbed here, at the one place every tool result
+        // passes through. A tool that read a secret, a log line with a
+        // credential in it, or a command that dumped its environment must not
+        // carry that value into the model's context — and from there into a
+        // transcript, a commit, or a public comment.
+        $result = SecretRedactor::redact(ToolOutput::cap((string) $this->inner->handle($request), $this->name()));
         $durationMs = round((microtime(true) - $start) * 1000, 2);
 
         $budget->recordToolOutput(strlen($result));

@@ -2,21 +2,18 @@
 
 use Illuminate\Support\Facades\Artisan;
 use Tackle\Agents\PlanningAgent;
-use Tackle\Tools\EditFile;
-use Tackle\Tools\ReadFile;
-use Tackle\Tools\RunShell;
-use Tackle\Tools\SearchCode;
-use Tackle\Tools\WriteFile;
 
 it('PlanningAgent only exposes read-only tools', function () {
     $agent = app(PlanningAgent::class);
-    $tools = collect($agent->tools())->map(fn ($t) => get_class($t));
+    // The tools are wrapped in the safety layer, so they are identified by
+    // the name they dispatch under rather than by their class.
+    $tools = collect($agent->tools())->map(fn ($t) => $t->name());
 
-    expect($tools)->toContain(ReadFile::class)
-        ->toContain(SearchCode::class)
-        ->not->toContain(EditFile::class)
-        ->not->toContain(WriteFile::class)
-        ->not->toContain(RunShell::class);
+    expect($tools)->toContain('ReadFile')
+        ->toContain('SearchCode')
+        ->not->toContain('EditFile')
+        ->not->toContain('WriteFile')
+        ->not->toContain('RunShell');
 });
 
 it('PlanningAgent instructions demand a plan, not edits', function () {
