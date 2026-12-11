@@ -3,8 +3,7 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request;
-use Tackle\Support\AutoApproveInteraction;
-use Tackle\Support\DenyInteraction;
+use Tackle\Tests\Fakes\FakeInteraction;
 use Tackle\Tools\MutateDatabase;
 
 beforeEach(function () {
@@ -32,7 +31,9 @@ beforeEach(function () {
 
 function mutate(string $sql, bool $approve = true, string $reason = 'because'): string
 {
-    $tool = new MutateDatabase($approve ? new AutoApproveInteraction : new DenyInteraction);
+    // A person at a terminal, not the --yes policy: a database change needs
+    // a human, and an auto-approving policy is not one.
+    $tool = new MutateDatabase(new FakeInteraction(answer: $approve));
 
     return $tool->handle(new Request(['statement' => $sql, 'reason' => $reason]));
 }
@@ -97,6 +98,20 @@ it('commits only after the user confirms', function () {
         ->toContain('2 row(s)');
 
     expect(DB::table('widgets')->where('status', 'live')->count())->toBe(2);
+});
+
+it('rolls back when there is nobody to confirm the change', function () {
+    // --yes is not a person. With nobody at the terminal there is no one
+    // to veto a wrong WHERE, so nothing is committed.
+    $tool = new MutateDatabase(new FakeInteraction(answer: true, interactive: false));
+
+    $result = $tool->handle(new Request([
+        'statement' => "UPDATE widgets SET status = 'live' WHERE status = 'draft'",
+        'reason' => 'because',
+    ]));
+
+    expect($result)->toContain('Rolled back')->toContain('no interactive user');
+    expect(DB::table('widgets')->where('status', 'live')->count())->toBe(0);
 });
 
 it('rolls back everything when the user declines', function () {

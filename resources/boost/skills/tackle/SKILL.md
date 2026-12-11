@@ -39,6 +39,7 @@ The boundaries are enforced in PHP, not by prompting. Worth knowing when you wri
 - **Untrusted content is fenced** — issue bodies, PR descriptions, review comments, Sentry/Telescope messages and log lines arrive wrapped and labelled as data. A custom reader should do the same: `Tackle\Support\UntrustedContent::wrap($text, 'source')`.
 - **Secrets are redacted** — every tool result is scrubbed before the model sees it, and anything published to GitHub is scrubbed again.
 - **Commits are scanned** — a change carrying a credential is refused before it is pushed.
+- **Destructive commands need a person** — everything in `tackle.shell_destructive` and `tackle.artisan_destructive` is refused unless a human confirms it at a terminal, in every shell mode including `yolo`. A policy that answers on its own is not a human, so an unattended run is refused rather than auto-approved. `Tackle\Support\DestructiveCommand::matches()` is the classifier a custom tool can reuse.
 - A custom agent should return its tools through `Tackle\Support\EventedTool::wrap()` so the caps, hooks and redaction apply to it too.
 
 ---

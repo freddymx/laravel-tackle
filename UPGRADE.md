@@ -102,13 +102,25 @@ do, so it is worth knowing what they are.
 | **Commits are scanned** | A change that adds a credential is refused before the push. The refusal names the file and the kind of credential, never the value. |
 | **`RunArtisan` no longer uses a shell** | A command with shell syntax (`;`, `&&`, `|`, `$`, backticks) is refused rather than executed. Split it into separate calls, or use `RunShell` — which is a shell, and is gated accordingly. |
 | **The shell allowlist is checked per command part** | `php artisan; php artisan migrate:fresh` is two commands now, and both are checked. |
+| **Destructive commands need a person** | Everything in `tackle.shell_destructive` and `tackle.artisan_destructive` — `rm -rf`, `git reset --hard`, `git push --force`, `migrate:fresh`, `db:wipe` — is refused unless a human confirms it at a terminal. The gate applies in every shell mode, `yolo` included: "no prompts" means no prompts for ordinary commands, not permission to destroy. |
+| **`--yes` no longer approves a destructive command** | The flag auto-approves ordinary confirmations. It is not a person, so in an unattended run (`--yes`, `ai:run`, the healer, MCP) a destructive shell command, a destructive artisan command and a database write are refused rather than carried out. |
+| **A destructive command is never remembered** | "Always allow" applies to ordinary commands only. A command that cannot be undone is asked about every time, and never written to `.tackle/permissions.json`. |
+| **The command is not taken at face value** | `sudo rm -rf /`, `sudo -u www rm -rf /`, `xargs rm -rf`, `env FOO=1 rm -rf /`, `sh -c 'rm -rf /'` and `find . -exec rm {} \;` are matched as the destructive commands they are. |
+
+Two new switches come with it:
+
+| Switch | What it does |
+|---|---|
+| `tackle.shell_destructive` | The list of destructive shell commands. Set it to `[]` to turn the gate off — only sensible when the agent runs in a container that can be thrown away. |
+| `tackle.artisan_destructive` | Now also covers `migrate:rollback` and `queue:flush` under `local`. |
 | **Package managers cannot run project code in `allowlist` mode** | `composer run-script`, `npm exec`, `npm run`, `npx` are refused when nobody is watching. Use an interactive session, or `shell=approve`. |
 | **Protected paths ignore case** | `.ENV` is refused like `.env`, and `bootstrap/cache/` is protected because the framework executes what it finds there. |
 | **`healing.mode = patch` needs an environment** | Auto-applying a heal merges into the working tree unattended, so it is now opt-in per environment: `tackle.healing.patch_environments`. Without it, a `patch` heal opens a pull request instead. |
 | **The Nightwatch webhook has a delivery window** | A signed delivery older than `tackle.nightwatch.max_age` (300s) is ignored, and the route is rate-limited. Set `max_age` to `0` to disable the window. |
 
 If any of these gets in the way, each one has a switch: `tackle.guard.redaction.enabled`,
-`tackle.guard.untrusted.enabled`, `tackle.guard.secret_scan.enabled`.
+`tackle.guard.untrusted.enabled`, `tackle.guard.secret_scan.enabled`, and `tackle.shell_destructive`
+for the destructive-command gate.
 
 ### After upgrading
 

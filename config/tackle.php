@@ -233,6 +233,10 @@ return [
     |
     | Production defaults to 'off' — set AI_CODE_SHELL=approve in .env to opt in.
     |
+    | The shell_destructive gate applies in EVERY mode, including yolo. A
+    | command that cannot be undone needs a human at a terminal to confirm
+    | it; in a session with nobody there to ask, it is refused outright.
+    |
     */
     'shell' => [
         'local' => env('AI_CODE_SHELL', 'approve'),
@@ -244,6 +248,59 @@ return [
         'composer',
         'npm',
         'php artisan',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Destructive Shell Commands
+    |--------------------------------------------------------------------------
+    |
+    | Commands that destroy something git cannot bring back: files, working-tree
+    | state, history, a remote branch. They are gated in EVERY shell mode — a
+    | command that cannot be undone needs a human at a terminal, even under
+    | yolo, and is refused outright when the session is unattended.
+    |
+    | The patterns are matched with fnmatch against the command, so "rm *"
+    | covers "rm -rf build". Keep the list to commands that destroy rather
+    | than change: `mv` and `sed -i` are ordinary work and are not listed.
+    |
+    | The command is not read at face value. A destructive command behind a
+    | wrapper is still destructive: "sudo rm -rf /", "xargs rm -rf", "env
+    | FOO=1 rm -rf /" and "sh -c 'rm -rf /'" are all matched.
+    |
+    | Set the list to [] to turn the gate off — only sensible if the agent runs
+    | in a container that can be thrown away.
+    |
+    */
+    'shell_destructive' => [
+        'rm *',
+        'rmdir *',
+        'dd *',
+        'truncate *',
+        'shred *',
+        'mkfs*',
+        'chmod -R *',
+        'chown -R *',
+        'git reset --hard*',
+        'git clean*',
+        'git restore*',
+        'git checkout -- *',
+        'git checkout .',
+        'git push --force*',
+        'git push -f*',
+        'git push --force-with-lease*',
+        'git push --delete*',
+        'git push * --force*',
+        'git push * --delete*',
+        'git branch -D*',
+        'git branch --delete --force*',
+        'git stash drop*',
+        'git stash clear*',
+        'git reflog expire*',
+        'git gc --prune*',
+        'git worktree remove*',
+        'find * -delete*',
+        'find * -exec rm *',
     ],
 
     /*
@@ -291,7 +348,9 @@ return [
             'migrate:fresh',
             'migrate:reset',
             'migrate:refresh',
+            'migrate:rollback',
             'db:wipe',
+            'queue:flush',
         ],
         'staging' => [],
         'production' => [],

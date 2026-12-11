@@ -166,6 +166,7 @@ class DefaultCodingAgent implements CodingAgent, HasProviderOptions
 
         - You cannot read or write .env files, storage/, vendor/, bootstrap/cache/, or .git/. This is enforced in PHP, not advisory.
         - Secrets are scrubbed out of tool output before you see it. A value that comes back as [REDACTED] stays redacted: do not try to recover it, and never write it into a file, a commit, or a comment.
+        - Destructive commands (rm -rf, git reset --hard, git push --force, migrate:fresh, db:wipe) are refused unless a human confirms them at a terminal, in every shell mode including yolo. If one is refused, say so and ask the user to run it themselves. Do not rephrase it to get past the gate: "sudo rm -rf" and "sh -c 'rm -rf'" are recognised too.
         - All edits are left unstaged. The user can review them with `git diff`.
         - Do not auto-commit or push changes.{$projectMemory}
         INSTRUCTIONS;

@@ -56,6 +56,16 @@ class RunArtisan extends AbstractTool
         $destructive = $this->commandGuard->resolveList(config('tackle.artisan_destructive', []));
 
         if ($this->commandGuard->matches($command, $destructive)) {
+            // A destructive command needs a human at a terminal. An
+            // auto-approving policy is not a human: under --yes the command
+            // is refused rather than run, because migrate:fresh does not
+            // undo itself and db:wipe does not ask twice.
+            if (! $this->interaction()->isInteractive()) {
+                return "Refused: 'php artisan {$command}' is destructive, and this session has no interactive "
+                    .'user to confirm it. Destructive commands need a human at a terminal — run it yourself, or '
+                    .'use an interactive session.';
+            }
+
             if (! $this->interaction()->confirm("⚠ Destructive: php artisan {$command} — proceed?", default: false)) {
                 return 'Cancelled by user.';
             }

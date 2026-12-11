@@ -87,6 +87,16 @@ class MutateDatabase extends AbstractTool
                 .'Check the WHERE clause with QueryDatabase first.';
         }
 
+        // A database write needs a human at a terminal. An auto-approving
+        // policy is not a human: without one the change is rolled back,
+        // because a wrong WHERE is a restore-from-backup otherwise.
+        if (! $this->interaction()->isInteractive()) {
+            DB::rollBack();
+
+            return 'Rolled back: a database change needs a human to confirm it at a terminal, and this session '
+                .'has no interactive user. Nothing was changed.';
+        }
+
         $confirmed = $this->interaction()->confirm(
             "⚠ Commit a database change affecting {$affected} row(s)?",
             default: false,

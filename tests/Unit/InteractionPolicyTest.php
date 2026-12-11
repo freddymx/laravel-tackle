@@ -7,6 +7,7 @@ use Tackle\Support\CommandGuard;
 use Tackle\Support\DenyInteraction;
 use Tackle\Support\PathGuard;
 use Tackle\Support\TerminalInteraction;
+use Tackle\Tests\Fakes\FakeInteraction;
 use Tackle\Tools\AskUser;
 use Tackle\Tools\ConfirmAction;
 use Tackle\Tools\RunArtisan;
@@ -90,13 +91,29 @@ it('RunShell executes approve-mode commands under --yes', function () {
     expect($result)->toContain('approved-by-flag');
 });
 
-it('RunArtisan cancels destructive commands with no terminal', function () {
+it('RunArtisan refuses destructive commands with no terminal', function () {
     config([
         'tackle.artisan_destructive' => ['migrate:fresh'],
         'tackle.artisan_allowlist' => ['migrate:*'],
     ]);
 
+    // DenyInteraction is not interactive, and neither is the policy --yes
+    // binds. A destructive command needs a person, so it is refused rather
+    // than silently cancelled by a policy that was never asked.
     $result = (new RunArtisan(app(PathGuard::class), new CommandGuard, new DenyInteraction))
+        ->handle(new Request(['command' => 'migrate:fresh']));
+
+    expect($result)->toContain('destructive')
+        ->toContain('no interactive user');
+});
+
+it('RunArtisan cancels a destructive command the user denies', function () {
+    config([
+        'tackle.artisan_destructive' => ['migrate:fresh'],
+        'tackle.artisan_allowlist' => ['migrate:*'],
+    ]);
+
+    $result = (new RunArtisan(app(PathGuard::class), new CommandGuard, new FakeInteraction(answer: false)))
         ->handle(new Request(['command' => 'migrate:fresh']));
 
     expect($result)->toBe('Cancelled by user.');

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Process;
 use Laravel\Ai\Tools\Request;
 use Tackle\Contracts\InteractionPolicy;
 use Tackle\Support\CommandGuard;
+use Tackle\Support\DestructiveCommand;
 use Tackle\Support\PathGuard;
 use Tackle\Support\PermissionStore;
 use Tackle\Support\Utf8;
@@ -21,7 +22,7 @@ class RunShell extends AbstractTool
 
     public function description(): string
     {
-        return 'Run an arbitrary shell command. Behaviour is controlled by the shell config: off (refused), allowlist (only approved commands), approve (requires user confirmation each time), or yolo (unrestricted). Prefer RunArtisan, RunTests, or RunPint for Laravel-specific operations.';
+        return 'Run an arbitrary shell command. Behaviour is controlled by the shell config: off (refused), allowlist (only approved commands), approve (requires user confirmation each time), or yolo (unrestricted). Destructive commands (rm, git reset --hard, git push --force, ...) always need confirmation at a terminal, even in yolo mode, and are refused when nobody is there to confirm. Prefer RunArtisan, RunTests, or RunPint for Laravel-specific operations.';
     }
 
     public function schema(JsonSchema $schema): array
@@ -43,13 +44,56 @@ class RunShell extends AbstractTool
 
         $mode = $this->resolveShellMode();
 
+        if ($mode === 'off') {
+            return $this->refuseAll($command);
+        }
+
+        // The destructive gate applies in every mode that can run anything,
+        // yolo included. "No prompts" means no prompts for ordinary
+        // commands; a command that cannot be undone still needs a human —
+        // and where there is no human, it is refused rather than run.
         return match ($mode) {
-            'off' => $this->refuseAll($command),
             'allowlist' => $this->runIfAllowed($command),
             'approve' => $this->runWithApproval($command),
             'yolo' => $this->runUnrestricted($command),
             default => "Unknown shell mode '{$mode}'. Check your tackle config.",
         };
+    }
+
+    /**
+     * The gate every destructive command goes through.
+     *
+     * A human at a terminal is the requirement — not a policy that answers on
+     * its own, and not an "always allow" from an earlier session. Returns
+     * null when the command may proceed.
+     */
+    private function gateDestructive(string $command): ?string
+    {
+        foreach ($this->segments($command) as $segment) {
+            if (! DestructiveCommand::matches($segment, $this->commandGuard)) {
+                continue;
+            }
+
+            $interaction = $this->interaction();
+
+            if (! $interaction->isInteractive()) {
+                return "Refused: '{$segment}' is destructive — it destroys something that cannot be undone — "
+                    .'and this session has no interactive user to confirm it. Destructive commands need a human '
+                    .'at a terminal: run it yourself, or use an interactive session.';
+            }
+
+            $approved = $interaction->confirm(
+                label: "⚠ Destructive: {$segment} — this cannot be undone. Proceed?",
+                default: false,
+                hint: $segment,
+            );
+
+            if (! $approved) {
+                return "Cancelled: the user denied '{$segment}' — it is destructive and cannot be undone.";
+            }
+        }
+
+        return null;
     }
 
     private function resolveShellMode(): string
@@ -89,6 +133,13 @@ class RunShell extends AbstractTool
             if ($refusal = $this->checkPackageScripts($segment)) {
                 return $refusal;
             }
+        }
+
+        // Everything is allowlisted. Now check whether any part of it
+        // destroys something: an allowlist entry is not permission to
+        // destroy.
+        if ($refusal = $this->gateDestructive($command)) {
+            return $refusal;
         }
 
         return $this->execute($command);
@@ -202,6 +253,10 @@ class RunShell extends AbstractTool
 
     private function runWithApproval(string $command): string
     {
+        if ($refusal = $this->gateDestructive($command)) {
+            return $refusal;
+        }
+
         $permissions = app(PermissionStore::class);
 
         // The user has previously said "always allow" to this exact command.
@@ -218,7 +273,12 @@ class RunShell extends AbstractTool
             );
 
             if ($choice === 'always') {
-                $permissions->allow($command);
+                // A destructive command is never remembered. "Always allow"
+                // for a command that wipes a working tree is a loaded gun left
+                // on the table for the next session.
+                if (! DestructiveCommand::matches($command, $this->commandGuard)) {
+                    $permissions->allow($command);
+                }
             }
 
             if ($choice === 'always' || $choice === 'yes') {
@@ -249,6 +309,12 @@ class RunShell extends AbstractTool
 
     private function runUnrestricted(string $command): string
     {
+        // yolo means no prompts for ordinary commands. It does not mean
+        // permission to destroy.
+        if ($refusal = $this->gateDestructive($command)) {
+            return $refusal;
+        }
+
         return $this->execute($command);
     }
 

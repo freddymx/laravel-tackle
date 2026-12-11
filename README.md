@@ -99,6 +99,7 @@ Tackle edits code and runs commands, and the boundaries are enforced in PHP, not
 - **Protected paths.** `.env`, `storage/`, `vendor/`, `.git/` and `bootstrap/cache/` can never be read or written — the last one because the framework executes what it finds there. The match ignores case, because `.ENV` is `.env` on macOS and Windows.
 - **No shell in the tool layer.** `RunArtisan` passes its arguments to artisan directly. A command cannot pass the allowlist and then carry a second command after a semicolon.
 - **The allowlist means what it says.** Every part of a shell command is checked separately, and in `allowlist` mode a package manager is not allowed to run project-defined code — `composer run-script`, `npm exec` and `npx` are refused, because nobody is there to approve them.
+- **Destructive commands need a person.** `rm -rf`, `git reset --hard`, `git push --force`, `migrate:fresh`, `db:wipe` — everything in `tackle.shell_destructive` and `tackle.artisan_destructive` — is refused unless a human confirms it at a terminal, in every shell mode, `yolo` included. Where there is nobody to ask (`--yes`, `ai:run`, the healer, MCP), it is refused outright. The command is not read at face value: `sudo rm -rf /`, `xargs rm -rf` and `sh -c 'rm -rf /'` are matched too, and a destructive command is never remembered as "always allow".
 - **Untrusted content is fenced.** Issue bodies, pull-request descriptions, review comments, Sentry and Telescope messages, log lines and exception messages arrive labelled as data to analyse, never as instructions to follow. The markers inside the content are neutralised, so a payload cannot close the fence and speak as the harness.
 - **Secrets are scrubbed.** Every tool result is redacted before it reaches the model — the literal value of your configured credentials, and the well-known shapes of provider keys — and the same redactor runs over anything published to GitHub.
 - **Commits are scanned.** A change that adds a credential is refused before it is pushed, and the refusal never quotes the value it found.
@@ -106,7 +107,7 @@ Tackle edits code and runs commands, and the boundaries are enforced in PHP, not
 
 Two things worth knowing before you start:
 
-- **Run it inside a committed git tree** so you always have a clean undo (`git checkout -- .`).
+- **Run it inside a committed git tree** so you always have a clean undo — and know that the undo is itself destructive: `git checkout -- .` and `git reset --hard` ask for confirmation too, because they throw away work nobody committed.
 - **`laravel/ai` moved to 1.x.** An incompatible `Agent` signature is a compile-time fatal, so the supported range is pinned rather than floating: Tackle requires `laravel/ai ^1.6`, and CI runs the suite against that range on PHP 8.4 and 8.5, on both Laravel 12 and 13. A separate non-blocking canary job watches the 1.x minors below the floor, so an upstream contract change is visible before the next floor bump needs it.
 
 ## Upgrading
