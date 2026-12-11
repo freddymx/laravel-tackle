@@ -237,12 +237,13 @@ RULES;
     /**
      * Stream a turn, keeping a transcript of it for the next one.
      *
-     * $prompt and $provider are deliberately `mixed`. laravel/ai has narrowed
-     * this contract across releases — 0.1 declares `string $prompt`, 0.3
-     * declares `Decisions|string` and adds `Enums\Lab` to $provider — and a
-     * child may widen a parameter type but never narrow it. Accepting `mixed`
-     * satisfies every version in the composer constraint without naming classes
-     * that only exist in some of them.
+     * $prompt and $provider are deliberately `mixed`. laravel/ai declares
+     * `AgentInput|UserMessage|Decisions|string $prompt` and
+     * `Lab|array|string|null $provider` on the Agent contract, and a child
+     * may widen a parameter type but never narrow it. Accepting `mixed`
+     * satisfies the contract without coupling this class to the union's
+     * members — and it keeps a future upstream widening from becoming a
+     * compile-time fatal here.
      */
     public function stream(mixed $prompt, array $attachments = [], mixed $provider = null, ?string $model = null, ?int $timeout = null): StreamableAgentResponse
     {

@@ -10,24 +10,30 @@ permissions:
 
 jobs:
   test:
-    name: PHP ${{ matrix.php }} · laravel/ai ${{ matrix.ai }}
+    name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel.version }} · laravel/ai ${{ matrix.ai }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4']
-        # laravel/ai reshapes its Agent contract on most 0.x minors, and an
-        # incompatible signature is a compile-time fatal. Developing against a
-        # single locked version hid exactly that: the suite stayed green on
-        # 0.1.5 while the package could not be declared on anything newer.
-        # Oldest, middle, and newest supported.
-        ai: ['>=0.1 <0.2', '>=0.5 <0.6', '>=0.10 <0.11']
-        exclude:
-          # laravel/ai 0.1.x requires PHP ^8.4 — composer refuses this pairing,
-          # so there is no combination here to exercise.
-          - php: '8.3'
-            ai: '>=0.1 <0.2'
+        php: ['8.4', '8.5']
+        # Laravel 12 and 13 are both supported. The Laravel 12 floor is 12.62
+        # rather than 12.0 because laravel/ai requires
+        # illuminate/json-schema ^12.62|^13.15, and Laravel 13 is 13.15 for
+        # the same reason. The test toolchain follows the framework: Pest 5
+        # and testbench 11 target Laravel 13, Pest 4 and testbench 10 target
+        # Laravel 12.
+        laravel:
+          - { version: '^12.62', testbench: '^10.0', pest: '^4.0', pest_plugin: '^4.0' }
+          - { version: '^13.15', testbench: '^11.0', pest: '^5.0', pest_plugin: '^5.0' }
+        # The laravel/ai range Tackle supports. The floor is 1.6 because
+        # that is what the AI kit resolves to: laravel/converse requires
+        # laravel/ai ^1.5, so an app running the whole kit cannot go lower.
+        # The upper edge floats, so a new 1.x minor is picked up as soon as
+        # it ships rather than waiting for a constraint bump.
+        ai:
+          - '>=1.6 <1.7'
+          - '>=1.6'
 
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +47,53 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.composer/cache/files
-          key: composer-${{ matrix.php }}-${{ matrix.ai }}-${{ hashFiles('composer.json') }}
-          restore-keys: composer-${{ matrix.php }}-${{ matrix.ai }}-
+          key: composer-${{ matrix.php }}-l${{ matrix.laravel.version }}-${{ matrix.ai }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ matrix.php }}-l${{ matrix.laravel.version }}-${{ matrix.ai }}-
+
+      - name: Install dependencies
+        run: |
+          composer require "laravel/framework:${{ matrix.laravel.version }}" \
+            "orchestra/testbench:${{ matrix.laravel.testbench }}" \
+            "pestphp/pest:${{ matrix.laravel.pest }}" \
+            "pestphp/pest-plugin-laravel:${{ matrix.laravel.pest_plugin }}" \
+            "laravel/ai:${{ matrix.ai }}" --no-interaction --no-update
+          composer update -W --prefer-dist --no-interaction --no-progress
+
+      - name: Report resolved versions
+        run: |
+          composer show laravel/framework | grep versions
+          composer show laravel/ai | grep versions
+
+      - run: ./vendor/bin/pest
+
+  # Watches the laravel/ai minors BELOW Tackle's supported floor.
+  #
+  # Tackle declares ^1.6, so these versions are not supported and a failure
+  # here is not a release blocker. The point is early warning: laravel/ai
+  # reshapes its Agent contract between minors, and an incompatible signature
+  # is a compile-time fatal. If this job breaks, the next floor bump will
+  # break too — and this one said so first.
+  #
+  # continue-on-error keeps it informational.
+  canary:
+    name: Upstream canary · laravel/ai ${{ matrix.ai }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ai:
+          - '>=1.0 <1.1'
+          - '>=1.3 <1.4'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
 
       - name: Install dependencies
         run: |
@@ -63,7 +114,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           coverage: none
 
       - run: composer install --prefer-dist --no-interaction --no-progress
