@@ -4,6 +4,12 @@ Laravel Tackle is an AI agent harness for Laravel — the runtime layer that let
 
 The harness ships with three built-in agents (`ai:code`, `ai:review`, self-healer) and a full tool set. New tools and agents can be scaffolded with `tackle:tool` and `tackle:agent` and wired in without forking the package.
 
+### Requirements
+
+- PHP 8.4+ (8.4 and 8.5 supported)
+- Laravel 12.62+ or 13.15+
+- `laravel/ai ^1.6`
+
 ### Commands
 
 - `php artisan ai:code` — interactive coding agent session. The agent reads files, edits code, runs tests, and formats with Pint.

@@ -47,7 +47,19 @@ an HTTP 401, the model provider rejected the key loaded by that deployment;
 this is separate from Tackler mobile and connector authentication. Correct the
 provider key or URL, run `php artisan optimize:clear`, and restart the worker.
 
-That's it — see [Your First Session](https://tackle.jordandalton.com/guide/first-session.html) for the guided tour. Requires **PHP 8.3+** and **Laravel 12 or 13**.
+That's it — see [Your First Session](https://tackle.jordandalton.com/guide/first-session.html) for the guided tour. Requires **PHP 8.4+** and **Laravel 12.62+ or 13.15+**.
+
+## Requirements
+
+| | Supported | Notes |
+|---|---|---|
+| **PHP** | 8.4, 8.5 | 8.3 is not supported — `laravel/ai` 1.x and the Laravel 13 toolchain target 8.4+. |
+| **Laravel** | 12.62+, 13.15+ | The floors come from `laravel/ai`, which requires `illuminate/json-schema ^12.62\|^13.15`. |
+| **laravel/ai** | ^1.6 | The 1.x line. Tackle implements the `Agent`, `HasTools` and `Conversational` contracts directly, so an incompatible upstream signature is a compile-time fatal. |
+
+The Laravel AI kit composes with Tackle rather than competing with it: `laravel/ai` (the SDK Tackle is built on), `laravel/mcp`, `laravel/boost`, `laravel/converse` and `laravel/pao` all install and run alongside it. Tackle ships its own Boost guidelines and skill for the agents Boost configures.
+
+> **Note on `laravel/mcp`.** `laravel/ai` 1.x conflicts with `laravel/mcp <1.0`. Tackle serves its own MCP server (`php artisan tackle:mcp`) and does not depend on `laravel/mcp`, so it is unaffected — but an application that installs `laravel/mcp` below 1.0 alongside Tackle will hit the conflict at install time.
 
 ## What's in the box
 
@@ -87,7 +99,13 @@ Tackle edits code and runs commands, and the boundaries are enforced in PHP, not
 Two things worth knowing before you start:
 
 - **Run it inside a committed git tree** so you always have a clean undo (`git checkout -- .`).
-- **`laravel/ai` is new and fast-moving.** It reshapes its `Agent` contract on most 0.x minors, and an incompatible signature is a compile-time fatal. Tackle supports `>=0.1 <0.11` and CI runs the suite across that range on PHP 8.3 and 8.4.
+- **`laravel/ai` moved to 1.x.** An incompatible `Agent` signature is a compile-time fatal, so the supported range is pinned rather than floating: Tackle requires `laravel/ai ^1.6`, and CI runs the suite against that range on PHP 8.4 and 8.5, on both Laravel 12 and 13. A separate non-blocking canary job watches the 1.x minors below the floor, so an upstream contract change is visible before the next floor bump needs it.
+
+## Upgrading
+
+Moving from an older release? See [UPGRADE.md](UPGRADE.md) — it covers the PHP
+8.4 floor, the `laravel/ai` 1.x boundary, and the token-usage change that
+affects reported cost.
 
 ## Contributing
 

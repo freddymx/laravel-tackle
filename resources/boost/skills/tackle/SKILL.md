@@ -20,6 +20,16 @@ Use this skill when:
 
 ---
 
+## Requirements
+
+- **PHP 8.4+** (8.4 and 8.5 are supported)
+- **Laravel 12.62+ or 13.15+** — the floors come from `laravel/ai`, which requires `illuminate/json-schema ^12.62|^13.15`
+- **laravel/ai ^1.6** — Tackle implements the `Agent`, `HasTools` and `Conversational` contracts directly, so an incompatible upstream signature is a compile-time fatal
+
+The Laravel AI kit installs alongside Tackle: `laravel/ai`, `laravel/mcp`, `laravel/boost`, `laravel/converse` and `laravel/pao` all compose with it. Note that `laravel/ai` 1.x conflicts with `laravel/mcp <1.0` — Tackle serves its own MCP server via `php artisan tackle:mcp` and does not depend on `laravel/mcp`, so it is unaffected.
+
+---
+
 ## Installation
 
 ```bash
