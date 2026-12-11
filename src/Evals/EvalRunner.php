@@ -3,6 +3,7 @@
 namespace Tackle\Evals;
 
 use Composer\Autoload\ClassLoader;
+use Composer\InstalledVersions;
 use ReflectionClass;
 use Throwable;
 
@@ -154,13 +155,25 @@ class EvalRunner
     /** The installed vendor directory, wherever Tackle happens to live. */
     private function vendorPath(): ?string
     {
+        // Composer's own report of where the root package was installed.
+        // Preferred over reflecting on ClassLoader: a PHAR-based runtime can
+        // load its own ClassLoader first, and the reflection then points at
+        // the PHAR's vendor directory instead of the project's.
+        if (class_exists(InstalledVersions::class)) {
+            $root = InstalledVersions::getRootPackage()['install_path'] ?? null;
+
+            if (is_string($root) && is_file(rtrim($root, '/').'/vendor/autoload.php')) {
+                return rtrim($root, '/').'/vendor';
+            }
+        }
+
         if (! class_exists(ClassLoader::class)) {
             return null;
         }
 
         $loader = (new ReflectionClass(ClassLoader::class))->getFileName();
 
-        if ($loader === false) {
+        if ($loader === false || ! str_starts_with($loader, '/')) {
             return null;
         }
 
