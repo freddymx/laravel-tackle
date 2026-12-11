@@ -30,6 +30,19 @@ The Laravel AI kit installs alongside Tackle: `laravel/ai`, `laravel/mcp`, `lara
 
 ---
 
+## Safety layer
+
+The boundaries are enforced in PHP, not by prompting. Worth knowing when you write a tool or agent against Tackle:
+
+- **Protected paths** — `.env`, `storage/`, `vendor/`, `.git/` and `bootstrap/cache/` are never readable or writable, case-insensitively.
+- **No shell in the tool layer** — `RunArtisan` passes arguments to artisan directly, so a command cannot smuggle a second command past the allowlist. `RunShell` is a shell and is governed by `tackle.shell`.
+- **Untrusted content is fenced** — issue bodies, PR descriptions, review comments, Sentry/Telescope messages and log lines arrive wrapped and labelled as data. A custom reader should do the same: `Tackle\Support\UntrustedContent::wrap($text, 'source')`.
+- **Secrets are redacted** — every tool result is scrubbed before the model sees it, and anything published to GitHub is scrubbed again.
+- **Commits are scanned** — a change carrying a credential is refused before it is pushed.
+- A custom agent should return its tools through `Tackle\Support\EventedTool::wrap()` so the caps, hooks and redaction apply to it too.
+
+---
+
 ## Installation
 
 ```bash

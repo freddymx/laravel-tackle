@@ -94,7 +94,15 @@ Everything lives at **[tackle.jordandalton.com](https://tackle.jordandalton.com)
 
 ## Safety
 
-Tackle edits code and runs commands, and the boundaries are enforced in PHP, not by prompting: protected paths, per-environment [shell modes](https://tackle.jordandalton.com/guide/configuration.html#shell-modes), artisan allowlists, spend budgets, and worktree isolation. See [Safety](https://tackle.jordandalton.com/guide/safety.html).
+Tackle edits code and runs commands, and the boundaries are enforced in PHP, not by prompting. See [Safety](https://tackle.jordandalton.com/guide/safety.html).
+
+- **Protected paths.** `.env`, `storage/`, `vendor/`, `.git/` and `bootstrap/cache/` can never be read or written — the last one because the framework executes what it finds there. The match ignores case, because `.ENV` is `.env` on macOS and Windows.
+- **No shell in the tool layer.** `RunArtisan` passes its arguments to artisan directly. A command cannot pass the allowlist and then carry a second command after a semicolon.
+- **The allowlist means what it says.** Every part of a shell command is checked separately, and in `allowlist` mode a package manager is not allowed to run project-defined code — `composer run-script`, `npm exec` and `npx` are refused, because nobody is there to approve them.
+- **Untrusted content is fenced.** Issue bodies, pull-request descriptions, review comments, Sentry and Telescope messages, log lines and exception messages arrive labelled as data to analyse, never as instructions to follow. The markers inside the content are neutralised, so a payload cannot close the fence and speak as the harness.
+- **Secrets are scrubbed.** Every tool result is redacted before it reaches the model — the literal value of your configured credentials, and the well-known shapes of provider keys — and the same redactor runs over anything published to GitHub.
+- **Commits are scanned.** A change that adds a credential is refused before it is pushed, and the refusal never quotes the value it found.
+- **Unattended runs are bounded.** Per-environment [shell modes](https://tackle.jordandalton.com/guide/configuration.html#shell-modes), artisan allowlists, spend budgets, worktree isolation, and a delivery window on the Nightwatch webhook.
 
 Two things worth knowing before you start:
 

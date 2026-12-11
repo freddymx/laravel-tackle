@@ -88,6 +88,28 @@ the agent class and a `UserMessage`, and stores the exception on failure. Tackle
 does not implement or depend on this contract (its agents keep the transcript
 in memory), so this only matters if your own code implements it directly.
 
+### 7. The safety layer got stricter
+
+This release hardened the boundaries in place. Nothing has to be configured —
+the new checks are on by default — but a few of them change what an agent may
+do, so it is worth knowing what they are.
+
+| Change | What it means for you |
+|---|---|
+| **Tool output is redacted** | A credential that appears in a tool result is replaced with `[REDACTED]` before the model sees it. If the agent reports a value as redacted, that is the redactor working. |
+| **Outbound GitHub bodies are redacted** | A pull-request body, review comment or issue body is scrubbed before it is published. |
+| **Untrusted content is fenced** | Issue bodies, PR descriptions, review comments, Sentry/Telescope messages, log lines and exception messages arrive wrapped and labelled as data. Agents see the markers; if you read a raw tool result in a transcript, expect them. |
+| **Commits are scanned** | A change that adds a credential is refused before the push. The refusal names the file and the kind of credential, never the value. |
+| **`RunArtisan` no longer uses a shell** | A command with shell syntax (`;`, `&&`, `|`, `$`, backticks) is refused rather than executed. Split it into separate calls, or use `RunShell` — which is a shell, and is gated accordingly. |
+| **The shell allowlist is checked per command part** | `php artisan; php artisan migrate:fresh` is two commands now, and both are checked. |
+| **Package managers cannot run project code in `allowlist` mode** | `composer run-script`, `npm exec`, `npm run`, `npx` are refused when nobody is watching. Use an interactive session, or `shell=approve`. |
+| **Protected paths ignore case** | `.ENV` is refused like `.env`, and `bootstrap/cache/` is protected because the framework executes what it finds there. |
+| **`healing.mode = patch` needs an environment** | Auto-applying a heal merges into the working tree unattended, so it is now opt-in per environment: `tackle.healing.patch_environments`. Without it, a `patch` heal opens a pull request instead. |
+| **The Nightwatch webhook has a delivery window** | A signed delivery older than `tackle.nightwatch.max_age` (300s) is ignored, and the route is rate-limited. Set `max_age` to `0` to disable the window. |
+
+If any of these gets in the way, each one has a switch: `tackle.guard.redaction.enabled`,
+`tackle.guard.untrusted.enabled`, `tackle.guard.secret_scan.enabled`.
+
 ### After upgrading
 
 ```bash
