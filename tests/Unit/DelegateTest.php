@@ -1,6 +1,5 @@
 <?php
 
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
@@ -8,6 +7,7 @@ use Laravel\Ai\Tools\Request;
 use Tackle\Agents\DefaultCodingAgent;
 use Tackle\Support\BudgetTracker;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 use Tackle\Tools\Delegate;
 
 /**
@@ -45,7 +45,7 @@ function delegateTextDelta(string $text): TextDelta
 
 function delegateStreamEnd(int $in = 1000, int $out = 100): StreamEnd
 {
-    return new StreamEnd('e', 'stop', new Usage($in, $out), 0);
+    return new StreamEnd('e', 'stop', FakeUsage::make($in, $out), 0);
 }
 
 beforeEach(function () {

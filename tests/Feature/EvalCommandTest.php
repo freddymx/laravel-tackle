@@ -3,13 +3,13 @@
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Enums\Lab;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Tackle\Agents\CachingCodingAgent;
 use Tackle\Agents\LeanCodingAgent;
 use Tackle\Contracts\CodingAgent;
 use Tackle\Support\ConversationCache;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 
 /**
  * The JSON document ai:eval wrote to stdout.
@@ -39,7 +39,7 @@ it('reports unknown case ids cleanly', function () {
 it('runs a case with a no-op agent and reports it not-fixed as JSON', function () {
     // A fresh agent per resolution that makes no edits and reports small usage.
     app()->bind(CodingAgent::class, fn () => new FakeCodingAgent([
-        new StreamEnd('e', 'stop', new Usage(1000, 50), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(1000, 50), 0),
     ]));
 
     $exit = Artisan::call('ai:eval', ['--case' => ['div-by-zero'], '--json' => true, '--budget' => '0.50']);
@@ -82,7 +82,7 @@ class EvalFakeAgent extends FakeCodingAgent
     public function __construct()
     {
         parent::__construct([
-            new StreamEnd('e', 'stop', new Usage(500, 25), 0),
+            new StreamEnd('e', 'stop', FakeUsage::make(500, 25), 0),
         ]);
     }
 }

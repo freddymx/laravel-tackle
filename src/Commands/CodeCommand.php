@@ -590,7 +590,7 @@ class CodeCommand extends Command
                 if ($event instanceof StreamEnd) {
                     $this->render($renderer->flush());
                     $this->closeStream();
-                    $budget->record($event->usage->promptTokens, $event->usage->completionTokens, $event->usage->cacheReadInputTokens ?? 0, $event->usage->cacheWriteInputTokens ?? 0);
+                    $budget->recordUsage($event->usage);
 
                     if ($budget->overBudget()) {
                         promptError(sprintf(

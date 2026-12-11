@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Laravel\Ai\Responses\Data;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
@@ -13,6 +12,7 @@ use Laravel\Ai\Streaming\Events\ToolCall;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Tackle\Agents\UpgradeAgent;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 
 class CapturingFakeUpgradeAgent extends FakeCodingAgent
 {
@@ -39,7 +39,7 @@ function upgradePrEvents(): array
     return [
         new TextDelta('e', 'm', 'Upgraded cleanly.', 0),
         new ToolResult('e', new Data\ToolResult('t', 'CreatePullRequest', [], 'Opened https://github.com/acme/app/pull/9'), true, null, 0),
-        new StreamEnd('e', 'stop', new Usage(1000, 100), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(1000, 100), 0),
     ];
 }
 
@@ -188,7 +188,7 @@ it('defaults the headless step ceiling to the UpgradeAgent attribute, not the ai
         fn (int $i) => new ToolCall('e', new Data\ToolCall('t', 'RunComposer', []), $i),
         range(1, 45),
     );
-    $events[] = new StreamEnd('e', 'stop', new Usage(1000, 100), 0);
+    $events[] = new StreamEnd('e', 'stop', FakeUsage::make(1000, 100), 0);
 
     fakeUpgradeAgent($events);
 
@@ -226,7 +226,7 @@ it('reports success when the budget trips only after the PR is open', function (
     // The deliverable exists, so the run must not report failure.
     fakeUpgradeAgent([
         new ToolResult('e', new Data\ToolResult('t', 'CreatePullRequest', [], 'Opened https://github.com/acme/app/pull/9'), true, null, 0),
-        new StreamEnd('e', 'stop', new Usage(10_000_000, 1_000_000), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(10_000_000, 1_000_000), 0),
     ]);
 
     $exit = Artisan::call('ai:upgrade', ['packages' => ['pestphp/pest'], '--headless' => true, '--output' => 'json']);
@@ -243,7 +243,7 @@ it('still fails on budget when no PR was delivered', function () {
     fakeUpgradeComposer([]);
 
     fakeUpgradeAgent([
-        new StreamEnd('e', 'stop', new Usage(10_000_000, 1_000_000), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(10_000_000, 1_000_000), 0),
     ]);
 
     $exit = Artisan::call('ai:upgrade', ['packages' => ['pestphp/pest'], '--headless' => true, '--output' => 'json']);

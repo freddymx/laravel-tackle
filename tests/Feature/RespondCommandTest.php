@@ -4,13 +4,13 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Tackle\Commands\RespondCommand;
 use Tackle\Contracts\CodingAgent;
 use Tackle\Review\PullRequest;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 
 function fakeRespondPr(array $overrides = []): void
 {
@@ -205,7 +205,7 @@ it('ai:respond --output=json reports a completed no-op with the reply posted', f
 
     app()->instance(CodingAgent::class, new FakeCodingAgent([
         new TextDelta('e', 'm', 'Nothing to change — that method is already covered.', 0),
-        new StreamEnd('e', 'stop', new Usage(1500, 200), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(1500, 200), 0),
     ]));
 
     $exit = Artisan::call('ai:respond', ['--pr' => '42', '--comment-id' => '555', '--output' => 'json']);
@@ -237,7 +237,7 @@ it('ai:respond can defer its reply for a trusted publisher', function () {
 
     app()->instance(CodingAgent::class, new FakeCodingAgent([
         new TextDelta('e', 'm', 'The requested change is already present.', 0),
-        new StreamEnd('e', 'stop', new Usage(800, 100), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(800, 100), 0),
     ]));
 
     $exit = Artisan::call('ai:respond', [

@@ -1,13 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Artisan;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Tackle\Agents\OnboardingAgent;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 use Tackle\Tools\Delegate;
 use Tackle\Tools\EditFile;
 use Tackle\Tools\Glob;
@@ -42,7 +42,7 @@ function tourEvents(string $text = "## What this app is\n\nA billing platform.")
 {
     return [
         new TextDelta('e', 'm', $text, 0),
-        new StreamEnd('e', 'stop', new Usage(1000, 100), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(1000, 100), 0),
     ];
 }
 
@@ -193,7 +193,7 @@ it('refuses a --write path that is not markdown', function () {
 });
 
 it('writes nothing when the agent produces no tour', function () {
-    fakeOnboardingAgent([new StreamEnd('e', 'stop', new Usage(10, 0), 0)]);
+    fakeOnboardingAgent([new StreamEnd('e', 'stop', FakeUsage::make(10, 0), 0)]);
 
     $this->artisan('ai:onboard', ['--write' => true])
         ->expectsOutputToContain('produced no tour')
@@ -209,7 +209,7 @@ it('refuses to write a tour cut short by a mid-stream provider error', function 
     fakeOnboardingAgent([
         new TextDelta('e', 'm', "## What this app is\n\nA billing platform that ha", 0),
         new Error('e', 'overloaded_error', 'Overloaded', false, 0),
-        new StreamEnd('e', 'tool_calls', new Usage(1000, 100), 0),
+        new StreamEnd('e', 'tool_calls', FakeUsage::make(1000, 100), 0),
     ]);
 
     $this->artisan('ai:onboard', ['--write' => true])
@@ -223,7 +223,7 @@ it('refuses to write a tour cut short by a mid-stream provider error', function 
 it('refuses to write a tour that hit the output length limit', function () {
     fakeOnboardingAgent([
         new TextDelta('e', 'm', "## What this app is\n\nA billing platform that ha", 0),
-        new StreamEnd('e', 'length', new Usage(1000, 100), 0),
+        new StreamEnd('e', 'length', FakeUsage::make(1000, 100), 0),
     ]);
 
     $this->artisan('ai:onboard', ['--write' => true])

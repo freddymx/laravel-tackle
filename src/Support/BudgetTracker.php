@@ -87,6 +87,27 @@ class BudgetTracker
     }
 
     /**
+     * Record the usage a completed stream reported.
+     *
+     * The provider's usage object reports the cache buckets differently
+     * across laravel/ai versions — 0.x counted them apart from the fresh
+     * input, 1.x folds them into it. StreamUsage reconciles the two, so
+     * every command records the same three disjoint buckets and the cost
+     * arithmetic below stays correct either way.
+     */
+    public function recordUsage(object $usage): void
+    {
+        $tokens = StreamUsage::of($usage);
+
+        $this->record(
+            $tokens['input'],
+            $tokens['output'],
+            $tokens['cacheRead'],
+            $tokens['cacheWrite'],
+        );
+    }
+
+    /**
      * Cost accrues at the rates in effect when the tokens were spent, so a
      * mid-session model switch reprices future usage without rewriting the
      * cost of what already ran.

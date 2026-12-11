@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Ai\Responses\Data;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
@@ -14,6 +13,7 @@ use Tackle\Contracts\InteractionPolicy;
 use Tackle\Support\AutoApproveInteraction;
 use Tackle\Support\DenyInteraction;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -37,7 +37,7 @@ function toolResultEvent(string $tool, string $result): ToolResult
 function streamEnd(int $in = 1000, int $out = 100, int $cacheWrite = 0, int $cacheRead = 0): StreamEnd
 {
     // Usage's constructor order is prompt, completion, cache-write, cache-read.
-    return new StreamEnd('e', 'stop', new Usage($in, $out, $cacheWrite, $cacheRead), 0);
+    return new StreamEnd('e', 'stop', FakeUsage::make($in, $out, $cacheWrite, $cacheRead), 0);
 }
 
 function fakeAgent(array $events): void
@@ -318,7 +318,7 @@ it('keeps the token counts when the step ceiling is reached', function () {
     fakeAgent([
         toolCallEvent('ReadFile', ['path' => 'a.php']),
         toolResultEvent('ReadFile', 'ok'),
-        new StreamEnd('e', 'tool_calls', new Usage(52_000, 3_100, 4_000, 40_000), 0),
+        new StreamEnd('e', 'tool_calls', FakeUsage::make(52_000, 3_100, 4_000, 40_000), 0),
     ]);
 
     [$json, $exit] = runJson();

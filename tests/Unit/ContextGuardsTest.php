@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Laravel\Ai\Tools\Request;
@@ -10,6 +9,7 @@ use Tackle\Support\EventedTool;
 use Tackle\Support\PathGuard;
 use Tackle\Support\ToolOutput;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 use Tackle\Tools\AbstractTool;
 use Tackle\Tools\Delegate;
 use Tackle\Tools\Glob;
@@ -229,7 +229,7 @@ it('gives a subagent a clean counter and restores the parent count afterwards', 
     ]);
     GuardTestSubagent::$events = [
         new TextDelta('e', 'm', 'report', 0),
-        new StreamEnd('e', 'stop', new Usage(10, 1), 0), // would reset the counter
+        new StreamEnd('e', 'stop', FakeUsage::make(10, 1), 0), // would reset the counter
     ];
 
     $budget = app(BudgetTracker::class);

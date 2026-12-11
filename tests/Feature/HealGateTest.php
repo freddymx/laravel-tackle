@@ -1,6 +1,5 @@
 <?php
 
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Tackle\Contracts\CodingAgent;
@@ -8,6 +7,7 @@ use Tackle\Healing\GitHubTokenReader;
 use Tackle\Healing\SandboxRunner;
 use Tackle\Jobs\AbstractHealJob;
 use Tackle\Tests\Fakes\FakeCodingAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 
 /**
  * Drives AbstractHealJob::handle end-to-end with a scripted agent and a fake
@@ -168,7 +168,7 @@ function scriptedAgent(string $summary = 'Fixed the null deref and added a regre
 {
     return new FakeCodingAgent([
         new TextDelta('e', 'm', $summary, 0),
-        new StreamEnd('e', 'stop', new Usage(500, 50), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(500, 50), 0),
     ]);
 }
 

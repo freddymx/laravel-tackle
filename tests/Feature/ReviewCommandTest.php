@@ -4,11 +4,11 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
-use Laravel\Ai\Responses\Data\Usage;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Tackle\Agents\ReviewAgent;
+use Tackle\Tests\Fakes\FakeUsage;
 use Tackle\Tools\EditFile;
 use Tackle\Tools\Glob;
 use Tackle\Tools\ReadFile;
@@ -276,7 +276,7 @@ it('ai:review --output=json emits a single JSON document with the review result'
     fakeReviewStream([
         new TextDelta('e', 'm', 'Looks solid overall.', 0),
         new TextDelta('e', 'm', "\n\n```tackle-findings\n".'{"verdict": "needs_changes", "findings": [{"path": "app/A.php", "line": 5, "severity": "critical", "message": "Unchecked null."}]}'."\n```", 0),
-        new StreamEnd('e', 'stop', new Usage(2000, 300), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(2000, 300), 0),
     ]);
 
     $exit = Artisan::call('ai:review', ['--pr' => '7', '--output' => 'json']);
@@ -304,7 +304,7 @@ it('ai:review --output=json reports a failed severity gate without changing the 
 
     fakeReviewStream([
         new TextDelta('e', 'm', "Found a bug.\n\n```tackle-findings\n".'{"verdict": "needs_changes", "findings": [{"path": "app/A.php", "line": 5, "severity": "critical", "message": "Unchecked null."}]}'."\n```", 0),
-        new StreamEnd('e', 'stop', new Usage(1000, 100), 0),
+        new StreamEnd('e', 'stop', FakeUsage::make(1000, 100), 0),
     ]);
 
     $exit = Artisan::call('ai:review', ['--pr' => '7', '--fail-on' => 'critical', '--output' => 'json']);
