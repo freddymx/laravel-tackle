@@ -59,7 +59,7 @@ it('installs tackle-remote via composer as a dev dependency', function () {
         $mock->shouldReceive('setWorkingPath')->once()->with(base_path())->andReturnSelf();
         $mock->shouldReceive('requirePackages')
             ->once()
-            ->withArgs(fn ($packages, $dev) => $packages === ['jordandalton/laravel-tackle-remote'] && $dev === true)
+            ->withArgs(fn ($packages, $dev) => $packages === ['freddymx/laravel-tackle-remote:^0.2.0'] && $dev === true)
             ->andReturnTrue();
     });
 
@@ -92,7 +92,7 @@ it('installs tackle-codex via composer as a dev dependency', function () {
         $mock->shouldReceive('setWorkingPath')->once()->with(base_path())->andReturnSelf();
         $mock->shouldReceive('requirePackages')
             ->once()
-            ->withArgs(fn ($packages, $dev) => $packages === ['jordandalton/tackle-codex'] && $dev === true)
+            ->withArgs(fn ($packages, $dev) => $packages === ['freddymx/tackle-codex:^0.2.0'] && $dev === true)
             ->andReturnTrue();
     });
 
@@ -127,7 +127,7 @@ it('installs tackle-grok via composer as a dev dependency', function () {
         $mock->shouldReceive('setWorkingPath')->once()->with(base_path())->andReturnSelf();
         $mock->shouldReceive('requirePackages')
             ->once()
-            ->withArgs(fn ($packages, $dev) => $packages === ['jordandalton/tackle-grok'] && $dev === true)
+            ->withArgs(fn ($packages, $dev) => $packages === ['freddymx/tackle-grok:^0.2.0'] && $dev === true)
             ->andReturnTrue();
     });
 
@@ -164,7 +164,7 @@ it('scaffolds the tackle-review workflow without overwriting', function () {
     $this->artisan('tackle:install', ['component' => 'review'])->assertSuccessful();
 
     expect(file_get_contents($path))
-        ->toContain('JordanDalton/tackle-review@v1')
+        ->toContain('freddymx/tackle-review@v1.7.0')
         ->toContain('pull-requests: write')
         ->toContain('uses tokens'); // per-PR cost note
 
@@ -245,7 +245,7 @@ it('installs grokbot and launches setup in a fresh artisan process', function ()
     $this->mock(Composer::class, function ($mock) {
         $mock->shouldReceive('setWorkingPath')->once()->with(base_path())->andReturnSelf();
         $mock->shouldReceive('requirePackages')->once()
-            ->withArgs(fn ($packages, $dev) => $packages === ['jordandalton/tackle-grokbot:^0.1.1'] && $dev === true)
+            ->withArgs(fn ($packages, $dev) => $packages === ['freddymx/tackle-grokbot:^0.2.0'] && $dev === true)
             ->andReturnTrue();
     });
 

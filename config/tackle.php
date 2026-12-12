@@ -98,17 +98,17 @@ return [
     | webhooks, or the GitHub Action that reviews every pull request. Those
     | packages live outside this repository.
     |
-    | A fork points them at its own packages. Set one to null and the option
-    | disappears from the command. The defaults name the packages where they
-    | are published today.
+    | The defaults name this fork's own packages, which target the 2.x
+    | harness. Point them somewhere else — or set one to null, and the
+    | option disappears from the command.
     |
     */
     'install' => [
-        'remote' => env('TACKLE_INSTALL_REMOTE', 'jordandalton/laravel-tackle-remote'),
-        'codex' => env('TACKLE_INSTALL_CODEX', 'jordandalton/tackle-codex'),
-        'grok' => env('TACKLE_INSTALL_GROK', 'jordandalton/tackle-grok'),
-        'grokbot' => env('TACKLE_INSTALL_GROKBOT', 'jordandalton/tackle-grokbot:^0.1.1'),
-        'review_action' => env('TACKLE_INSTALL_REVIEW_ACTION', 'JordanDalton/tackle-review@v1'),
+        'remote' => env('TACKLE_INSTALL_REMOTE', 'freddymx/laravel-tackle-remote:^0.2.0'),
+        'codex' => env('TACKLE_INSTALL_CODEX', 'freddymx/tackle-codex:^0.2.0'),
+        'grok' => env('TACKLE_INSTALL_GROK', 'freddymx/tackle-grok:^0.2.0'),
+        'grokbot' => env('TACKLE_INSTALL_GROKBOT', 'freddymx/tackle-grokbot:^0.2.0'),
+        'review_action' => env('TACKLE_INSTALL_REVIEW_ACTION', 'freddymx/tackle-review@v1.7.0'),
     ],
 
     /*

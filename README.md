@@ -214,7 +214,7 @@ Everything is in `config/tackle.php`, published with
 | `tackle.sentry.org` | `SENTRY_ORG` | — | The Sentry organisation slug. |
 | `tackle.sentry.project` | `SENTRY_PROJECT` | — | The Sentry project slug. |
 | `tackle.mcp.tools` | — | a read-only set | The tools `php artisan tackle:mcp` exposes. It never serves a tool that prompts. |
-| `tackle.install.*` | — | the companion packages | Which packages `tackle:install` may require. Point them at your own forks, or `null` to hide an option. |
+| `tackle.install.*` | `TACKLE_INSTALL_*` | this fork's companion packages | Which packages `tackle:install` may require. Point them somewhere else, or `null` to hide an option. |
 
 > Every environment key is also readable from `.env`, and every list is
 > per-environment where it matters: `shell`, `artisan_allowlist` and
@@ -259,6 +259,14 @@ application already using the original switches over with one line:
 
 Nothing else changes: no code to touch, no configuration to rename, no
 migration to run. A test pins that surface so it cannot drift by accident.
+
+The companion packages are forks too, under the same vendor and retargeted
+at this harness: `freddymx/laravel-tackle-remote` (the phone and browser
+UI), `freddymx/tackle-codex` and `freddymx/tackle-grok` (the providers),
+`freddymx/tackle-grokbot` (the Cursor webhooks) and
+`freddymx/tackle-review` (the pull-request review Action). `tackle:install`
+requires them by default; point `tackle.install.*` somewhere else, or set one
+to null, if you would rather not.
 
 ## License
 

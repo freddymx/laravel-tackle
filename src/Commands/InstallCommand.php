@@ -263,7 +263,7 @@ class InstallCommand extends Command
      */
     private function reviewAction(): string
     {
-        return $this->addOn('review_action') ?? 'JordanDalton/tackle-review@v1';
+        return $this->addOn('review_action') ?? 'freddymx/tackle-review@v1.7.0';
     }
 
     /**

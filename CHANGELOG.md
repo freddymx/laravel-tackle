@@ -4,17 +4,18 @@ All notable changes to Laravel Tackle are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases before this file are on GitHub:
+Releases before 2.0.0 are the original project's, on GitHub:
 <https://github.com/JordanDalton/laravel-tackle/releases>
 
-## [Unreleased] — the 2.x line
+## [2.0.0] - 2026-12-12
 
 Three changes that are really one change: the package moved onto the current
 Laravel AI stack, and then the safety layer was rebuilt around a single idea —
 the line between what an agent may do and what only a person may do is drawn
 in PHP, not in a prompt.
 
-Nothing in this section is released yet; it is what `main` carries.
+This is the fork's first release: it installs as `freddymx/laravel-tackle`, and
+the companion packages ship with it.
 
 ### Distribution — the package has its own name
 
@@ -41,8 +42,12 @@ What did change:
 - The README documents the package in this repository instead of sending
   readers to the original project's site, and carries an attribution section.
 - The companion packages `tackle:install` can require are configurable
-  (`tackle.install.*`): a fork points them at its own packages, and setting
-  one to null removes the option. The defaults are unchanged.
+  (`tackle.install.*`), and the defaults now name this fork's own:
+  `freddymx/laravel-tackle-remote` (`0.2.0`), `freddymx/tackle-codex`
+  (`0.2.0`), `freddymx/tackle-grok` (`0.2.0`), `freddymx/tackle-grokbot`
+  (`0.2.0`) and the `freddymx/tackle-review@v1.7.0` Action. Each is a fork
+  of the original add-on, retargeted at this harness and verified against
+  it. Setting one to null removes the option entirely.
 - The pull requests the self-healer opens name the fork, not the original.
 - The MCP server reports the fork's version, falling back to the original
   package name so an installation that has not switched yet still reports a
