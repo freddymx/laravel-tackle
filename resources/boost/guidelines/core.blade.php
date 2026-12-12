@@ -20,6 +20,17 @@ Three things are worth knowing when working with the agent:
 - Tool output is redacted: a credential comes back as `[REDACTED]`. Do not try to recover it, and never write it into a file, a commit, or a comment.
 - A change that adds a credential is refused before it is committed or pushed.
 - A destructive command — `rm -rf`, `git reset --hard`, `git push --force`, `migrate:fresh`, `db:wipe` — is refused unless a human confirms it at a terminal, in every shell mode including `yolo`. An unattended run has no one to ask, so it is refused outright. Do not try to work around it: the confirmation is the point.
+- The guard pack (`tackle.guard.secrets`, `tackle.guard.network`, `tackle.guard.composer_scripts`) blocks the concrete exfiltration paths before a tool runs: code that dumps `env()` secrets, the network piped into a shell, and composer scripts. It is defense in depth, not containment — the real boundary is OS-level isolation.
+
+### Writing a custom tool
+
+Tackle's boundary helpers are public — reach for them instead of
+re-implementing the rules: `Tackle\Support\EventedTool::wrap()` (the
+whole layer: caps, hooks, redaction), `Tackle\Support\PathGuard`
+(workspace and protected paths), `Tackle\Support\UntrustedContent::wrap()`
+(fence third-party text), `Tackle\Support\SecretRedactor` (scrub
+credentials) and `Tackle\Support\DestructiveCommand::matches()`
+(does this command destroy something?).
 
 ### Commands
 

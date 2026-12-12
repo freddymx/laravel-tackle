@@ -40,7 +40,24 @@ The boundaries are enforced in PHP, not by prompting. Worth knowing when you wri
 - **Secrets are redacted** — every tool result is scrubbed before the model sees it, and anything published to GitHub is scrubbed again.
 - **Commits are scanned** — a change carrying a credential is refused before it is pushed.
 - **Destructive commands need a person** — everything in `tackle.shell_destructive` and `tackle.artisan_destructive` is refused unless a human confirms it at a terminal, in every shell mode including `yolo`. A policy that answers on its own is not a human, so an unattended run is refused rather than auto-approved. `Tackle\Support\DestructiveCommand::matches()` is the classifier a custom tool can reuse.
+- **The guard pack** — `tackle.guard.secrets`, `tackle.guard.network` and `tackle.guard.composer_scripts` are `pre_tool` hooks that block the concrete exfiltration paths: code that dumps `env()` secrets, the network piped into a shell, and composer scripts. Defense in depth, below OS isolation — not containment.
 - A custom agent should return its tools through `Tackle\Support\EventedTool::wrap()` so the caps, hooks and redaction apply to it too.
+
+---
+
+### Reusing the layer in your own tool
+
+The helpers that enforce the boundaries are public. A custom tool should not
+re-implement any of them:
+
+| Helper | What it does |
+|---|---|
+| `Tackle\Support\EventedTool::wrap()` | Puts a tool behind the whole layer: result caps, hooks, redaction. |
+| `Tackle\Support\PathGuard` | Resolves and checks a path against the workspace and the protected paths. |
+| `Tackle\Support\UntrustedContent::wrap()` | Fences third-party text and marks it as data. |
+| `Tackle\Support\SecretRedactor` | Scrubs credentials out of anything on its way out. |
+| `Tackle\Support\DestructiveCommand::matches()` | Decides whether a command destroys something that cannot be undone. |
+| `Tackle\Support\CommandGuard` | Allowlist matching, with the same rules the built-in tools use. |
 
 ---
 

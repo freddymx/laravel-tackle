@@ -71,6 +71,11 @@ return [
     | must carry a WHERE clause, chained statements are refused, and anything
     | over max_rows is rolled back rather than confirmed.
     |
+    | A human means a human. A session with nobody at the terminal -- ai:run,
+    | the healer, MCP, or --yes -- rolls the change back rather than
+    | committing it: the transaction is only a safety net while there is
+    | someone who can veto it.
+    |
     | `environments` is a second lock: the flag alone cannot arm production.
     | Before enabling this, consider whether a purpose-built tool for the change
     | you actually want (php artisan tackle:tool ResendInvoice) would serve
@@ -338,9 +343,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | Commands that match these patterns trigger a hard terminal confirmation
-    | prompt before running — enforced in PHP, not by the model. An empty list
-    | for an environment means no destructive commands are permitted there at
-    | all (the agent will be refused even if the user confirms).
+    | prompt before running — enforced in PHP, not by the model. The
+    | confirmation needs an interactive user: a session with nobody at the
+    | terminal (ai:run, the healer, MCP, --yes) is refused rather than
+    | auto-approved, because a policy that answers on its own is not a
+    | person. An empty list for an environment means no destructive commands
+    | are permitted there at all (the agent will be refused even if the user
+    | confirms).
     |
     */
     'artisan_destructive' => [
