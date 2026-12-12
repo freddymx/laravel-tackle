@@ -2,6 +2,33 @@
 
 How to move an application from an older Tackle release to the current one.
 
+## From `jordandalton/laravel-tackle`
+
+This package is a fork of
+[jordandalton/laravel-tackle](https://github.com/JordanDalton/laravel-tackle)
+by Jordan Dalton, distributed under the same MIT licence. It installs under its
+own name:
+
+```diff
+-    "jordandalton/laravel-tackle": "^2.0",
++    "freddymx/laravel-tackle": "^2.0",
+```
+
+Nothing else changes. The namespace (`Tackle\`), the commands (`ai:*`,
+`tackle:*`), the configuration keys (`tackle.*`), the table
+(`tackle_healing_log`), the permissions file (`.tackle/permissions.json`) and
+the publish tags (`tackle-config`, `tackle-migrations`, `tackle-stubs`) are
+all where they were, so there is no code to touch, no configuration to rename
+and no migration to run. A test pins that surface, so it cannot drift by
+accident.
+
+One thing to decide if you are moving: the companion packages that
+`tackle:install` can require — the phone and browser UI, the Codex and xAI
+providers, the Cursor webhooks and the pull-request review Action — live
+outside this repository and are named by `tackle.install.*`. The defaults
+point at the packages where they are published today; point them at your own
+forks, or set one to null to remove the option.
+
 ## To 2.x — PHP 8.4, Laravel 13, `laravel/ai` 1.x
 
 This release moves Tackle onto the current Laravel AI stack. The changes below

@@ -81,11 +81,19 @@ class McpCommand extends Command
         return EventedTool::wrap(ShieldedTool::wrap($tools));
     }
 
+    /**
+     * The version this package reports over MCP.
+     *
+     * The fork ships under its own name. The original is checked as well, so
+     * an installation that has not switched yet still reports a real version
+     * instead of "dev".
+     */
     private function packageVersion(): string
     {
-        if (class_exists(InstalledVersions::class)
-            && InstalledVersions::isInstalled('jordandalton/laravel-tackle')) {
-            return InstalledVersions::getPrettyVersion('jordandalton/laravel-tackle') ?? 'dev';
+        foreach (['freddymx/laravel-tackle', 'jordandalton/laravel-tackle'] as $package) {
+            if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled($package)) {
+                return InstalledVersions::getPrettyVersion($package) ?? 'dev';
+            }
         }
 
         return 'dev';

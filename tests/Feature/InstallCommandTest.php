@@ -176,6 +176,46 @@ it('scaffolds the tackle-review workflow without overwriting', function () {
     @unlink($path);
 });
 
+it('installs the companion package the configuration points at', function () {
+    // A fork points the add-ons at its own packages.
+    config()->set('tackle.install.remote', 'acme/tackle-remote');
+
+    $this->mock(Composer::class, function ($mock) {
+        $mock->shouldReceive('setWorkingPath')->once()->with(base_path())->andReturnSelf();
+        $mock->shouldReceive('requirePackages')
+            ->once()
+            ->withArgs(fn ($packages, $dev) => $packages === ['acme/tackle-remote'])
+            ->andReturnTrue();
+    });
+
+    $this->artisan('tackle:install', ['component' => 'remote'])->assertSuccessful();
+});
+
+it('refuses to install an add-on that is switched off', function () {
+    config()->set('tackle.install.remote', null);
+
+    $this->mock(Composer::class, function ($mock) {
+        $mock->shouldNotReceive('requirePackages');
+    });
+
+    $this->artisan('tackle:install', ['component' => 'remote'])
+        ->expectsOutputToContain('disabled')
+        ->assertFailed();
+});
+
+it('writes the review workflow with the configured action', function () {
+    $path = base_path('.github/workflows/tackle-review.yml');
+    @unlink($path);
+
+    config()->set('tackle.install.review_action', 'acme/tackle-review@v2');
+
+    $this->artisan('tackle:install', ['component' => 'review'])->assertSuccessful();
+
+    expect(file_get_contents($path))->toContain('acme/tackle-review@v2');
+
+    @unlink($path);
+});
+
 it('rejects unknown components with the available list', function () {
     $this->artisan('tackle:install', ['component' => 'nope'])->assertFailed();
 });

@@ -16,6 +16,38 @@ in PHP, not in a prompt.
 
 Nothing in this section is released yet; it is what `main` carries.
 
+### Distribution — the package has its own name
+
+The package installs as `freddymx/laravel-tackle` and is developed in
+`freddymx/laravel-tackle`. The distribution is the package's identity, and
+it now points at the fork rather than at the original project.
+
+What did not change is the public surface, because an application that
+already uses this package must keep working: the `Tackle\` namespace, the
+`ai:*` and `tackle:*` commands, the `tackle.*` configuration keys, the
+`tackle_healing_log` table, the `.tackle/permissions.json` file and the
+`tackle-config`, `tackle-migrations` and `tackle-stubs` publish tags. Moving
+from the original is one line in `composer.json` — no code to touch, no
+configuration to rename, no migration to run.
+
+A test pins that surface now, so a change to it fails the suite instead of
+breaking somebody's application quietly.
+
+What did change:
+
+- The composer package name, the support links and the branch alias (now
+  `2.x-dev`) belong to the fork.
+- The MIT notice keeps the original author's copyright and adds the fork's.
+- The README documents the package in this repository instead of sending
+  readers to the original project's site, and carries an attribution section.
+- The companion packages `tackle:install` can require are configurable
+  (`tackle.install.*`): a fork points them at its own packages, and setting
+  one to null removes the option. The defaults are unchanged.
+- The pull requests the self-healer opens name the fork, not the original.
+- The MCP server reports the fork's version, falling back to the original
+  package name so an installation that has not switched yet still reports a
+  real version.
+
 ### Requirements
 
 | | Was | Now |

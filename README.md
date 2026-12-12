@@ -5,22 +5,20 @@
 <h1 align="center">Laravel Tackle</h1>
 
 <p align="center">
-  <a href="https://packagist.org/packages/jordandalton/laravel-tackle"><img src="https://img.shields.io/packagist/v/jordandalton/laravel-tackle.svg?style=flat-square" alt="Latest Version"></a>
-  <a href="https://github.com/JordanDalton/laravel-tackle/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/JordanDalton/laravel-tackle/tests.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
-  <a href="https://packagist.org/packages/jordandalton/laravel-tackle"><img src="https://img.shields.io/packagist/dt/jordandalton/laravel-tackle.svg?style=flat-square" alt="Total Downloads"></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/packagist/l/jordandalton/laravel-tackle.svg?style=flat-square" alt="License"></a>
+  <a href="https://packagist.org/packages/freddymx/laravel-tackle"><img src="https://img.shields.io/packagist/v/freddymx/laravel-tackle.svg?style=flat-square" alt="Latest Version"></a>
+  <a href="https://github.com/freddymx/laravel-tackle/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/freddymx/laravel-tackle/tests.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
+  <a href="https://packagist.org/packages/freddymx/laravel-tackle"><img src="https://img.shields.io/packagist/dt/freddymx/laravel-tackle.svg?style=flat-square" alt="Total Downloads"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/packagist/l/freddymx/laravel-tackle.svg?style=flat-square" alt="License"></a>
 </p>
 
 <p align="center"><strong>An AI agent harness for Laravel</strong> — the runtime layer that lets AI agents operate <em>inside</em> your app: reading code, running tools and tests, and taking action, with safety boundaries enforced at the framework level.</p>
 
 Think Claude Code or Codex, but purpose-built for Laravel and installed via Composer. Built on [`laravel/ai`](https://github.com/laravel/ai) and **provider-agnostic** — Anthropic (Claude) by default; OpenAI, Gemini, Groq, or local Ollama are two env vars away.
 
-> 📚 **Full documentation → [tackle.jordandalton.com](https://tackle.jordandalton.com)**
-
 ## Quick start
 
 ```bash
-composer require jordandalton/laravel-tackle
+composer require freddymx/laravel-tackle
 ```
 
 Set a provider key in `.env` (Anthropic by default):
@@ -43,11 +41,12 @@ php artisan tackle:health --probe-provider
 ```
 
 The probe makes one minimal model request. If interactive or remote chat shows
-an HTTP 401, the model provider rejected the key loaded by that deployment;
-this is separate from Tackler mobile and connector authentication. Correct the
-provider key or URL, run `php artisan optimize:clear`, and restart the worker.
+an HTTP 401, the model provider rejected the key loaded by that deployment.
+Correct the provider key or URL, run `php artisan optimize:clear`, and restart
+the worker.
 
-That's it — see [Your First Session](https://tackle.jordandalton.com/guide/first-session.html) for the guided tour. Requires **PHP 8.4+** and **Laravel 12.62+ or 13.15+**.
+That's it — the [guide](#documentation) below has everything else. Requires
+**PHP 8.4+** and **Laravel 12.62+ or 13.15+**.
 
 ## Requirements
 
@@ -67,34 +66,35 @@ A family of agents, all sharing one tool infrastructure and safety layer:
 
 | Command | What it does |
 |---|---|
-| [`ai:code`](https://tackle.jordandalton.com/agents/interactive.html) | Interactive coding agent — reads the codebase, edits files, runs tests, plan mode, slash commands, context compaction. |
-| [`ai:run`](https://tackle.jordandalton.com/agents/headless.html) | The same agent headless — one task, a JSON result, an exit code. For CI and cron. |
-| [`ai:fix`](https://tackle.jordandalton.com/agents/fix.html) | Focused fix session — paste an exception or point it at a Sentry / GitHub issue; it diagnoses, patches, and verifies. |
-| [`ai:review`](https://tackle.jordandalton.com/agents/review.html) | Read-only diff review with severity levels; posts inline comments on a PR. |
-| [`ai:onboard`](https://tackle.jordandalton.com/agents/onboard.html) | A read-only tour of a codebase for a new developer; `--write` saves `docs/ONBOARDING.md`. |
-| [`ai:upgrade`](https://tackle.jordandalton.com/agents/upgrade.html) | Safe major-version Composer upgrades — audit, plan, fix, verify — delivered as a PR. |
-| [`ai:eval`](https://tackle.jordandalton.com/agents/eval.html) | Benchmark the agent against seeded bugs — fix rate, false-fix rate, tokens, cost. |
-| [Self-healer](https://tackle.jordandalton.com/agents/self-healing.html) | Autonomous agent that heals failed jobs, scheduled tasks, and [Nightwatch](https://tackle.jordandalton.com/integrations/nightwatch.html) production issues — verifies the fix, opens a PR. |
+| `ai:code` | Interactive coding agent — reads the codebase, edits files, runs tests, plan mode, slash commands, context compaction. |
+| `ai:run` | The same agent headless — one task, a JSON result, an exit code. For CI and cron. |
+| `ai:fix` | Focused fix session — paste an exception or point it at a Sentry / GitHub issue; it diagnoses, patches, and verifies. |
+| `ai:review` | Read-only diff review with severity levels; posts inline comments on a PR. |
+| `ai:onboard` | A read-only tour of a codebase for a new developer; `--write` saves `docs/ONBOARDING.md`. |
+| `ai:upgrade` | Safe major-version Composer upgrades — audit, plan, fix, verify — delivered as a PR. |
+| `ai:eval` | Benchmark the agent against seeded bugs — fix rate, false-fix rate, tokens, cost. |
+| Self-healer | Autonomous agent that heals failed jobs, scheduled tasks, and Nightwatch production issues — verifies the fix, opens a PR. |
 
-Plus [`ai:explain`](https://tackle.jordandalton.com/agents/explain-and-test.html), [`ai:test`](https://tackle.jordandalton.com/agents/explain-and-test.html#generate-tests), and [`ai:respond`](https://tackle.jordandalton.com/agents/review.html).
+Plus `ai:explain`, `ai:test`, and `ai:respond`.
 
-Every agent also sees the **[application map](https://tackle.jordandalton.com/guide/app-map.html)** — your real columns and types off the live connection, relationships, scopes, observers, policies, factory states, and the fully resolved middleware and validation on any route, read from the booted application rather than inferred from files. An index of your models rides in every session's prompt; the detail is one tool call away. It's the thing an agent running outside your app can't have.
+Every agent also sees the **application map** — your real columns and types off the live connection, relationships, scopes, observers, policies, factory states, and the fully resolved middleware and validation on any route, read from the booted application rather than inferred from files. An index of your models rides in every session's prompt; the detail is one tool call away. It's the thing an agent running outside your app can't have.
 
-Every agent is extensible — [add your own tools](https://tackle.jordandalton.com/extending/custom-tools.html), [write new agents](https://tackle.jordandalton.com/extending/custom-agents.html), [hook the tool lifecycle](https://tackle.jordandalton.com/extending/hooks.html), or [swap the default agent](https://tackle.jordandalton.com/extending/custom-agents.html) — without forking. And the terminal isn't the only way in: [Tackle Remote](https://tackle.jordandalton.com/integrations/remote.html) drives the same harness from your phone's browser, and [Tackle Telegram](https://tackle.jordandalton.com/integrations/telegram.html) drives it from a chat — outbound-only, so it works from anywhere without your phone needing to reach your machine.
+Every agent is extensible — add your own tools, write new agents, hook the tool lifecycle, or swap the default agent — without forking. The terminal isn't the only way in: companion packages drive the same harness from a phone's browser or from a chat.
 
 ## Documentation
 
-Everything lives at **[tackle.jordandalton.com](https://tackle.jordandalton.com)**:
+The guide lives in this repository:
 
-- **Guide** — [What is Tackle?](https://tackle.jordandalton.com/guide/what-is-tackle.html) · [Installation](https://tackle.jordandalton.com/guide/installation.html) · [First Session](https://tackle.jordandalton.com/guide/first-session.html) · [Configuration](https://tackle.jordandalton.com/guide/configuration.html) · [Project Instructions](https://tackle.jordandalton.com/guide/project-instructions.html) · [Session Memory](https://tackle.jordandalton.com/guide/session-memory.html) · [Safety](https://tackle.jordandalton.com/guide/safety.html)
-- **The Agents** — [interactive](https://tackle.jordandalton.com/agents/interactive.html) · [headless](https://tackle.jordandalton.com/agents/headless.html) · [fix](https://tackle.jordandalton.com/agents/fix.html) · [review](https://tackle.jordandalton.com/agents/review.html) · [onboard](https://tackle.jordandalton.com/agents/onboard.html) · [upgrade](https://tackle.jordandalton.com/agents/upgrade.html) · [eval](https://tackle.jordandalton.com/agents/eval.html) · [self-healing](https://tackle.jordandalton.com/agents/self-healing.html)
-- **Integrations** — [GitHub](https://tackle.jordandalton.com/integrations/github.html) · [Sentry](https://tackle.jordandalton.com/integrations/sentry.html) · [Nightwatch](https://tackle.jordandalton.com/integrations/nightwatch.html) · [MCP](https://tackle.jordandalton.com/integrations/mcp.html) · [Remote](https://tackle.jordandalton.com/integrations/remote.html) · [Telegram](https://tackle.jordandalton.com/integrations/telegram.html)
-- **Extending** — [tools](https://tackle.jordandalton.com/extending/custom-tools.html) · [agents](https://tackle.jordandalton.com/extending/custom-agents.html) · [hooks](https://tackle.jordandalton.com/extending/hooks.html) · [subagents](https://tackle.jordandalton.com/extending/subagents.html) · [models & providers](https://tackle.jordandalton.com/extending/models.html)
-- **Reference** — [commands](https://tackle.jordandalton.com/reference/commands.html) · [tools](https://tackle.jordandalton.com/reference/tools.html)
+- **[Safety](#safety)** — the boundaries the package enforces, and how each one is switched off.
+- **[Configuration](#configuration)** — every key in `config/tackle.php`, with its environment variable and its default.
+- **[UPGRADE.md](UPGRADE.md)** — moving to this version: the PHP 8.4 floor, the `laravel/ai` 1.x boundary, and every behaviour change in the safety layer, with the switch that moves it.
+- **[CHANGELOG.md](CHANGELOG.md)** — the full history of the line.
+- **`config/tackle.php`** — the configuration itself, commented key by key.
+- **`resources/boost/skills/tackle/SKILL.md`** — what an agent reading this package in an application needs to know.
 
 ## Safety
 
-Tackle edits code and runs commands, and the boundaries are enforced in PHP, not by prompting. See [Safety](https://tackle.jordandalton.com/guide/safety.html).
+Tackle edits code and runs commands, and the boundaries are enforced in PHP, not by prompting.
 
 - **Protected paths.** `.env`, `storage/`, `vendor/`, `.git/` and `bootstrap/cache/` can never be read or written — the last one because the framework executes what it finds there. The match ignores case, because `.ENV` is `.env` on macOS and Windows.
 - **No shell in the tool layer.** `RunArtisan` passes its arguments to artisan directly. A command cannot pass the allowlist and then carry a second command after a semicolon.
@@ -104,7 +104,7 @@ Tackle edits code and runs commands, and the boundaries are enforced in PHP, not
 - **Secrets are scrubbed.** Every tool result is redacted before it reaches the model — the literal value of your configured credentials, and the well-known shapes of provider keys — and the same redactor runs over anything published to GitHub.
 - **Commits are scanned.** A change that adds a credential is refused before it is pushed, and the refusal never quotes the value it found.
 - **The guard pack.** Optional `pre_tool` hooks block the concrete exfiltration paths: writing code that dumps `env()` secrets, piping the network into a shell (`curl ... | sh`), and composer scripts (arbitrary PHP). `php artisan tackle:install guard` prints the entries to register. They are defense in depth, not containment — a determined agent that avoids the known signatures is not stopped. Real containment is OS-level isolation.
-- **Unattended runs are bounded.** Per-environment [shell modes](https://tackle.jordandalton.com/guide/configuration.html#shell-modes), artisan allowlists, spend budgets, worktree isolation, and a delivery window on the Nightwatch webhook.
+- **Unattended runs are bounded.** Per-environment shell modes, artisan allowlists, spend budgets, worktree isolation, and a delivery window on the Nightwatch webhook.
 
 Two things worth knowing before you start:
 
@@ -114,9 +114,7 @@ Two things worth knowing before you start:
 ## Configuration
 
 Everything is in `config/tackle.php`, published with
-`php artisan vendor:publish --tag="tackle-config"`. The full guide is on
-[the site](https://tackle.jordandalton.com/guide/configuration.html); this is
-the part you need to run the package.
+`php artisan vendor:publish --tag="tackle-config"`.
 
 **The boundaries**
 
@@ -216,6 +214,7 @@ the part you need to run the package.
 | `tackle.sentry.org` | `SENTRY_ORG` | — | The Sentry organisation slug. |
 | `tackle.sentry.project` | `SENTRY_PROJECT` | — | The Sentry project slug. |
 | `tackle.mcp.tools` | — | a read-only set | The tools `php artisan tackle:mcp` exposes. It never serves a tool that prompts. |
+| `tackle.install.*` | — | the companion packages | Which packages `tackle:install` may require. Point them at your own forks, or `null` to hide an option. |
 
 > Every environment key is also readable from `.env`, and every list is
 > per-environment where it matters: `shell`, `artisan_allowlist` and
@@ -238,11 +237,28 @@ composer install
 ./vendor/bin/pint    # format
 ```
 
-Bug reports and pull requests are welcome on [GitHub](https://github.com/JordanDalton/laravel-tackle/issues).
+Bug reports and pull requests are welcome on [GitHub](https://github.com/freddymx/laravel-tackle/issues).
 
 ## Security
 
-If you discover a security issue, please email jordan@daltonsolutions.com rather than opening a public issue.
+If you discover a security issue, please email freddy@canariasnetworks.com rather than opening a public issue.
+
+## Attribution
+
+This package is a fork of [jordandalton/laravel-tackle](https://github.com/JordanDalton/laravel-tackle),
+by Jordan Dalton, and is distributed under the same MIT licence. The fork
+keeps the public surface intact — the `Tackle` namespace, the `ai:*` and
+`tackle:*` commands, the `tackle.*` configuration keys, the
+`tackle_healing_log` table and the `tackle-config` publish tag — so an
+application already using the original switches over with one line:
+
+```diff
+-    "jordandalton/laravel-tackle": "^2.0",
++    "freddymx/laravel-tackle": "^2.0",
+```
+
+Nothing else changes: no code to touch, no configuration to rename, no
+migration to run. A test pins that surface so it cannot drift by accident.
 
 ## License
 

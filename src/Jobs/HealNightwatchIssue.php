@@ -168,7 +168,7 @@ class HealNightwatchIssue extends AbstractHealJob
         {$verify}
 
         ---
-        *This PR was opened automatically by [Laravel Tackle](https://packagist.org/packages/jordandalton/laravel-tackle) in response to a [Nightwatch](https://nightwatch.laravel.com) webhook. Review the diff carefully before merging.*
+        *This PR was opened automatically by [Laravel Tackle](https://github.com/freddymx/laravel-tackle) in response to a [Nightwatch](https://nightwatch.laravel.com) webhook. Review the diff carefully before merging.*
         BODY;
     }
 }

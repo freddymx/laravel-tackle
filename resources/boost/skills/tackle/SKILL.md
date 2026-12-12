@@ -64,7 +64,7 @@ re-implement any of them:
 ## Installation
 
 ```bash
-composer require jordandalton/laravel-tackle
+composer require freddymx/laravel-tackle
 php artisan vendor:publish --provider="Laravel\Ai\AiServiceProvider"
 php artisan vendor:publish --tag="tackle-config"
 ```

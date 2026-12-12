@@ -80,9 +80,17 @@ class InstallCommand extends Command
         $this->line('<fg=green;options=bold>Installing Tackle Remote'.($dev ? ' (require-dev)' : '').'...</>');
         $this->line('');
 
+        $package = $this->addOn('remote');
+
+        if ($package === null) {
+            $this->components->error('The "remote" add-on is disabled (tackle.install.remote is null).');
+
+            return self::FAILURE;
+        }
+
         $composer = $this->laravel->make(Composer::class)->setWorkingPath(base_path());
 
-        if (! $composer->requirePackages(['jordandalton/laravel-tackle-remote'], $dev, $this->output)) {
+        if (! $composer->requirePackages([$package], $dev, $this->output)) {
             $this->components->error('composer require failed — see the output above. Nothing was installed.');
 
             return self::FAILURE;
@@ -118,9 +126,17 @@ class InstallCommand extends Command
         $this->line('<fg=green;options=bold>Installing Tackle Codex'.($dev ? ' (require-dev)' : '').'...</>');
         $this->line('');
 
+        $package = $this->addOn('codex');
+
+        if ($package === null) {
+            $this->components->error('The "codex" add-on is disabled (tackle.install.codex is null).');
+
+            return self::FAILURE;
+        }
+
         $composer = $this->laravel->make(Composer::class)->setWorkingPath(base_path());
 
-        if (! $composer->requirePackages(['jordandalton/tackle-codex'], $dev, $this->output)) {
+        if (! $composer->requirePackages([$package], $dev, $this->output)) {
             $this->components->error('composer require failed — see the output above. Nothing was installed.');
 
             return self::FAILURE;
@@ -159,9 +175,17 @@ class InstallCommand extends Command
         $this->line('<fg=green;options=bold>Installing Tackle Grok'.($dev ? ' (require-dev)' : '').'...</>');
         $this->line('');
 
+        $package = $this->addOn('grok');
+
+        if ($package === null) {
+            $this->components->error('The "grok" add-on is disabled (tackle.install.grok is null).');
+
+            return self::FAILURE;
+        }
+
         $composer = $this->laravel->make(Composer::class)->setWorkingPath(base_path());
 
-        if (! $composer->requirePackages(['jordandalton/tackle-grok'], $dev, $this->output)) {
+        if (! $composer->requirePackages([$package], $dev, $this->output)) {
             $this->components->error('composer require failed — see the output above. Nothing was installed.');
 
             return self::FAILURE;
@@ -188,9 +212,17 @@ class InstallCommand extends Command
         if (! $this->getApplication()->has('grokbot:install')) {
             $dev = ! $this->option('no-dev');
             $this->components->info('Installing Tackle Grokbot'.($dev ? ' (require-dev)' : '').'...');
+            $package = $this->addOn('grokbot');
+
+            if ($package === null) {
+                $this->components->error('The "grokbot" add-on is disabled (tackle.install.grokbot is null).');
+
+                return self::FAILURE;
+            }
+
             $composer = $this->laravel->make(Composer::class)->setWorkingPath(base_path());
 
-            if (! $composer->requirePackages(['jordandalton/tackle-grokbot:^0.1.1'], $dev, $this->output)) {
+            if (! $composer->requirePackages([$package], $dev, $this->output)) {
                 $this->components->error('composer require failed — see the output above. Grokbot setup was not run.');
 
                 return self::FAILURE;
@@ -214,6 +246,27 @@ class InstallCommand extends Command
     }
 
     /**
+     * The companion package a component installs.
+     *
+     * The add-ons live outside this repository. A fork points them at its own
+     * packages; setting one to null removes the option from the command.
+     */
+    private function addOn(string $component): ?string
+    {
+        $package = config("tackle.install.{$component}");
+
+        return is_string($package) && trim($package) !== '' ? trim($package) : null;
+    }
+
+    /**
+     * The GitHub Action that reviews every pull request.
+     */
+    private function reviewAction(): string
+    {
+        return $this->addOn('review_action') ?? 'JordanDalton/tackle-review@v1';
+    }
+
+    /**
      * Scaffold the tackle-review GitHub Actions workflow so every pull
      * request gets reviewed. Never overwrites an existing workflow.
      */
@@ -231,7 +284,7 @@ class InstallCommand extends Command
             mkdir(dirname($path), 0755, true);
         }
 
-        file_put_contents($path, <<<'YAML'
+        $workflow = str_replace('@@REVIEW_ACTION@@', $this->reviewAction(), <<<'YAML'
         name: Tackle Review
 
         # Note: this reviews every pull request with the model, which uses tokens
@@ -248,12 +301,14 @@ class InstallCommand extends Command
           review:
             runs-on: ubuntu-latest
             steps:
-              - uses: JordanDalton/tackle-review@v1
+              - uses: @@REVIEW_ACTION@@
                 with:
                   anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
                   # fail-on: critical   # uncomment to fail the check on critical findings
 
         YAML);
+
+        file_put_contents($path, $workflow);
 
         $this->line('');
         $this->line('  <fg=green>✓</> Workflow written → <fg=cyan>.github/workflows/tackle-review.yml</>');

@@ -113,7 +113,7 @@ class HealScheduledTask extends AbstractHealJob
         ```
 
         ---
-        *This PR was opened automatically by [Laravel Tackle](https://packagist.org/packages/jordandalton/laravel-tackle). Review the diff carefully before merging.*
+        *This PR was opened automatically by [Laravel Tackle](https://github.com/freddymx/laravel-tackle). Review the diff carefully before merging.*
         BODY;
     }
 }

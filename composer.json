@@ -1,6 +1,6 @@
 {
-    "name": "jordandalton/laravel-tackle",
-    "description": "An interactive, terminal-based AI coding assistant for Laravel \u2014 a Claude Code native to your Laravel app.",
+    "name": "freddymx/laravel-tackle",
+    "description": "An AI agent harness for Laravel — the runtime layer that lets agents read code, run tools and tests, and take action inside your app, with safety boundaries enforced in PHP.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -11,8 +11,14 @@
     ],
     "authors": [
         {
+            "name": "Alfredo Pineda",
+            "email": "freddy@canariasnetworks.com",
+            "role": "Maintainer"
+        },
+        {
             "name": "Jordan Dalton",
-            "email": "jordan.dalton@ymail.com"
+            "email": "jordan.dalton@ymail.com",
+            "role": "Original author"
         }
     ],
     "require": {
@@ -48,7 +54,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "1.x-dev"
+            "dev-main": "2.x-dev"
         }
     },
     "config": {
@@ -58,5 +64,11 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "support": {
+        "issues": "https://github.com/freddymx/laravel-tackle/issues",
+        "source": "https://github.com/freddymx/laravel-tackle",
+        "email": "freddy@canariasnetworks.com"
+    },
+    "homepage": "https://github.com/freddymx/laravel-tackle"
 }
