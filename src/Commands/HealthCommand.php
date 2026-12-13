@@ -4,7 +4,11 @@ namespace Tackle\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Tackle\Support\LocalDiscovery;
+use Tackle\Support\LocalMode;
+use Tackle\Support\LocalModels;
 use Tackle\Support\ProviderCredentials;
 use Tackle\Support\ProviderProbe;
 use Throwable;
@@ -12,7 +16,8 @@ use Throwable;
 class HealthCommand extends Command
 {
     protected $signature = 'tackle:health
-        {--probe-provider : Make a minimal live request to verify the configured model provider credentials}';
+        {--probe-provider : Make a minimal live request to verify the configured model provider credentials}
+        {--local : Look for AI servers running on this machine or the local network}';
 
     protected $description = 'Check that Laravel Tackle is correctly configured.';
 
@@ -22,7 +27,7 @@ class HealthCommand extends Command
 
     private array $warnings = [];
 
-    public function handle(ProviderProbe $providerProbe): int
+    public function handle(ProviderProbe $providerProbe, LocalDiscovery $discovery): int
     {
         $this->line('');
         $this->line('<fg=green;options=bold>Laravel Tackle — Health Check</>');
@@ -31,6 +36,11 @@ class HealthCommand extends Command
         $this->checkConfig();
         $this->checkAiConfig();
         $this->checkApiKey();
+        $this->checkLocalProvider();
+
+        if ((bool) $this->option('local')) {
+            $this->checkLocalServers($discovery);
+        }
 
         if ((bool) $this->option('probe-provider')) {
             $this->probeProvider($providerProbe);
@@ -76,6 +86,13 @@ class HealthCommand extends Command
         $provider = config('tackle.provider', 'anthropic');
         $key = config("ai.providers.{$provider}.api_key") ?? config("ai.providers.{$provider}.key");
 
+        // A server the user runs asks for no key at all.
+        if (LocalMode::active()) {
+            $this->pass("Provider [{$provider}] runs on your own machine — no API key needed");
+
+            return;
+        }
+
         if (! empty($key)) {
             $this->pass("API key configured for provider [{$provider}]");
         } else {
@@ -83,6 +100,112 @@ class HealthCommand extends Command
                 "No API key found for provider [{$provider}]",
                 'Set the key in .env — e.g. ANTHROPIC_API_KEY=sk-ant-...'
             );
+        }
+    }
+
+    /**
+     * What the local provider can and cannot do.
+     *
+     * A local server fails in ways a cloud one does not: it is not running,
+     * it has not loaded the model, or it is too small for the agent's tools.
+     * Each gets its own remedy instead of a bare HTTP error.
+     */
+    private function checkLocalProvider(): void
+    {
+        $endpoint = LocalMode::providerEndpoint();
+
+        if ($endpoint === null) {
+            return;
+        }
+
+        $this->line('  <fg=gray>Local provider checks:</>');
+
+        $provider = (string) config('tackle.provider', 'anthropic');
+        $base = $endpoint->base();
+
+        $this->pass("Provider [{$provider}] is a local server ({$base})");
+
+        $this->pass(sprintf(
+            'Local mode is on — tokens are not priced, the context is capped at %s characters, and requests wait %ds',
+            number_format((int) config('tackle.max_context_chars', 600_000)),
+            LocalMode::timeout(),
+        ));
+
+        try {
+            $response = Http::timeout((int) config('tackle.local.probe_timeout', 2))
+                ->get($base.'/models');
+        } catch (Throwable $exception) {
+            $this->check(
+                "The local server at {$base} is not answering: {$exception->getMessage()}",
+                'Start it, then run: php artisan tackle:local'
+            );
+
+            return;
+        }
+
+        if (! $response->successful()) {
+            $this->check(
+                "The local server at {$base} answered with HTTP {$response->status()}",
+                'Check that the URL points at an OpenAI-compatible server — php artisan tackle:local'
+            );
+
+            return;
+        }
+
+        $payload = $response->json();
+        $models = LocalModels::fromResponse(is_array($payload) ? $payload : []);
+
+        if ($models === []) {
+            $this->notice(
+                "The local server at {$base} has no model loaded",
+                'Load one on the server, or point AI_CODE_MODEL at one it serves'
+            );
+
+            return;
+        }
+
+        $ids = array_map(fn (array $model) => (string) $model['id'], $models);
+
+        $this->pass('The local server serves: '.implode(', ', $ids));
+
+        $model = (string) config('tackle.model');
+
+        if (in_array($model, $ids, true)) {
+            $this->pass("Model [{$model}] is loaded on the local server");
+        } else {
+            $this->check(
+                "Model [{$model}] is not loaded on the local server",
+                'Load it on the server, or set AI_CODE_MODEL to one of: '.implode(', ', $ids)
+            );
+        }
+    }
+
+    /**
+     * The servers running on this machine or the local network.
+     */
+    private function checkLocalServers(LocalDiscovery $discovery): void
+    {
+        $this->line('  <fg=gray>Local servers:</>');
+
+        $servers = $discovery->discover();
+
+        if ($servers === []) {
+            $this->notice(
+                'No local AI server answered',
+                'Start one (vLLM, LocalAI, llama.cpp, LM Studio, Ollama…), or declare it in tackle.local.hosts'
+            );
+
+            return;
+        }
+
+        foreach ($servers as $server) {
+            $models = $server->modelIds();
+
+            $this->pass(sprintf(
+                '%s — %s',
+                $server->label(),
+                $models === [] ? 'no model loaded' : implode(', ', $models),
+            ));
         }
     }
 
