@@ -41,6 +41,29 @@ return [
     */
     'model' => env('AI_CODE_MODEL', 'claude-sonnet-4-6'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Local AI providers
+    |--------------------------------------------------------------------------
+    |
+    | Tackle notices by itself when the configured provider points at a
+    | server on this machine or the local network, and adapts to it: no API
+    | key to ask for, no token pricing to charge, a context window the size
+    | the model actually has, and a timeout long enough for a cold start.
+    |
+    | 'endpoints' and 'hosts' are extra places to look for a server. The
+    | well-known ports on loopback are probed on their own.
+    |
+    */
+    'local' => [
+        'endpoints' => [],
+        'hosts' => [],
+        'ports' => [8000, 8080, 1234, 11434, 13305, 5000, 8081],
+        'timeout' => env('AI_CODE_LOCAL_TIMEOUT', 300),
+        'context_chars' => env('AI_CODE_LOCAL_CONTEXT'),
+        'probe_timeout' => 2,
+    ],
+
     // Anthropic prompt caching (cache_control). Covers both halves of a
     // request: the fixed prefix (system prompt + tool schemas) and the
     // conversation, which is what actually grows — without the second, every
