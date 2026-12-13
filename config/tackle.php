@@ -62,6 +62,7 @@ return [
         'timeout' => env('AI_CODE_LOCAL_TIMEOUT', 300),
         'context_chars' => env('AI_CODE_LOCAL_CONTEXT'),
         'default_context_tokens' => 16384,
+        'env_path' => env('TACKLE_LOCAL_ENV_PATH', base_path('.env')),
         'probe_timeout' => 2,
     ],
 

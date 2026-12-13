@@ -19,6 +19,7 @@ use Tackle\Commands\HealingLogCommand;
 use Tackle\Commands\HealthCommand;
 use Tackle\Commands\InitCommand;
 use Tackle\Commands\InstallCommand;
+use Tackle\Commands\LocalCommand;
 use Tackle\Commands\MakeAgentCommand;
 use Tackle\Commands\MakeEvalCommand;
 use Tackle\Commands\MakeToolCommand;
@@ -60,6 +61,7 @@ class TackleServiceProvider extends PackageServiceProvider
             ->hasCommands([
                 InstallCommand::class,
                 InitCommand::class,
+                LocalCommand::class,
                 HealthCommand::class,
                 EvalCommand::class,
                 CodeCommand::class,
