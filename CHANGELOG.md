@@ -7,7 +7,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases before 2.0.0 are the original project's, on GitHub:
 <https://github.com/JordanDalton/laravel-tackle/releases>
 
-## [Unreleased]
+## [2.1.0] - 2026-12-13
 
 ### Local AI providers
 
