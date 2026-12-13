@@ -238,9 +238,9 @@ network. It notices by itself and adapts, because a local server is free, has
 no key, has the context window of the model rather than of a cloud model, and
 may need a minute to load that model before it answers anything.
 
-~~~bash
+```bash
 php artisan tackle:local
-~~~
+```
 
 The command looks for the well-known ports on loopback, for the servers
 declared in `tackle.local.hosts`, and for the provider the application is already
@@ -248,12 +248,12 @@ configured to use. It prints what each server serves and whether its models can
 call tools — a model that cannot call tools cannot drive the agent — and then
 prints the configuration that selects one:
 
-~~~text
+```text
 AI_CODE_PROVIDER=openai-compatible
 OPENAI_COMPATIBLE_URL=http://127.0.0.1:8000/v1
 AI_CODE_MODEL=qwen3-8b
 AI_CODE_LOCAL_CONTEXT=131072
-~~~
+```
 
 Paste those into your `.env`, or let the command write them with `--write`. Nothing is
 written unless you ask for it.
@@ -278,11 +278,11 @@ The well-known loopback ports are probed on their own. A server on another
 machine has to be declared, because sweeping a network is not something a
 package should do on its own:
 
-~~~php
+```php
 'local' => [
     'hosts' => ['omarchy:13305'],
 ],
-~~~
+```
 
 `tackle:health --local` lists what it can see, and `tackle:health` explains a local
 provider that is not answering, has no model loaded, or is missing the one

@@ -48,9 +48,9 @@ Three things used to happen, and all three were wrong for a local server:
 
 To find the servers you can reach:
 
-~~~bash
+```bash
 php artisan tackle:local
-~~~
+```
 
 Nothing is written to your `.env` unless you pass `--write`.
 
