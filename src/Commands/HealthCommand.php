@@ -86,15 +86,11 @@ class HealthCommand extends Command
         $provider = config('tackle.provider', 'anthropic');
         $key = config("ai.providers.{$provider}.api_key") ?? config("ai.providers.{$provider}.key");
 
-        // A server the user runs asks for no key at all.
-        if (LocalMode::active()) {
-            $this->pass("Provider [{$provider}] runs on your own machine — no API key needed");
-
-            return;
-        }
-
         if (! empty($key)) {
             $this->pass("API key configured for provider [{$provider}]");
+        } elseif (LocalMode::active() && $provider === 'openai-compatible') {
+            // A server the user runs asks for no key at all.
+            $this->pass("Provider [{$provider}] runs on your own machine — no API key needed");
         } else {
             $this->check(
                 "No API key found for provider [{$provider}]",

@@ -115,6 +115,13 @@ it('asks a local server for no key', function () {
     expect(ProviderCredentials::missing())->toBeNull();
 });
 
+it('still asks a local provider whose driver needs a key for it', function () {
+    config()->set('tackle.provider', 'anthropic');
+    config()->set('ai.providers.anthropic', ['url' => 'http://127.0.0.1:8000/v1', 'key' => null]);
+
+    expect(ProviderCredentials::missing())->toContain('no API key configured');
+});
+
 it('still asks a cloud provider for its key', function () {
     config()->set('tackle.provider', 'anthropic');
     config()->set('ai.providers.anthropic', ['url' => 'https://api.anthropic.com/v1', 'key' => null]);

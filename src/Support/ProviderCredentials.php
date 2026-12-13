@@ -22,13 +22,15 @@ class ProviderCredentials
      */
     public static function missing(?string $provider = null): ?string
     {
-        // A server the user runs asks for no key: the driver sends no
-        // Authorization header when the key is empty.
-        if (LocalMode::active()) {
+        $provider = $provider ?: (string) config('tackle.provider', 'anthropic');
+
+        // A server the user runs asks for no key — but only the driver that
+        // tolerates one. The openai-compatible driver sends no
+        // Authorization header when the key is empty; the others send it
+        // either way, and a local proxy still wants its token.
+        if (LocalMode::active() && $provider === 'openai-compatible') {
             return null;
         }
-
-        $provider = $provider ?: (string) config('tackle.provider', 'anthropic');
 
         $entry = config("ai.providers.{$provider}");
 
