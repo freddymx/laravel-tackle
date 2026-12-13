@@ -58,6 +58,12 @@ it('keeps the configuration under the same root key', function () {
     }
 });
 
+it('resolves the local provider settings to real paths', function () {
+    expect(config('tackle.local.env_path'))->toEndWith('/.env')
+        ->and(config('tackle.local.timeout'))->toBe(300)
+        ->and(config('tackle.local.ports'))->toContain(8000);
+});
+
 it('keeps the publish tags an application already points at', function () {
     expect(ServiceProvider::pathsToPublish(TackleServiceProvider::class, 'tackle-config'))->not->toBeEmpty()
         ->and(ServiceProvider::pathsToPublish(TackleServiceProvider::class, 'tackle-migrations'))->not->toBeEmpty()
