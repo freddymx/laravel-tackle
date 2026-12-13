@@ -239,6 +239,12 @@ class BudgetTracker
      */
     public function repriceFor(string $model): bool
     {
+        // A local server cannot charge for tokens, whatever model id the
+        // session switched to.
+        if (LocalMode::active()) {
+            return false;
+        }
+
         $rates = ModelCatalog::pricing($model);
 
         if ($rates === null) {

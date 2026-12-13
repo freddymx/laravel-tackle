@@ -113,7 +113,7 @@ class LocalEndpoint
 
         $long = ip2long($this->host);
 
-        return $long !== false && ($long & 0xff000000) === 0x7f000000;
+        return $long !== false && ($long & 0xFF000000) === 0x7F000000;
     }
 
     /**
@@ -130,11 +130,11 @@ class LocalEndpoint
         $long = ip2long($this->host);
 
         if ($long !== false) {
-            return ($long & 0xff000000) === 0x0a000000          // 10/8
-                || ($long & 0xfff00000) === 0xac100000            // 172.16/12
-                || ($long & 0xffff0000) === 0xc0a80000            // 192.168/16
-                || ($long & 0xffff0000) === 0xa9fe0000            // 169.254/16
-                || ($long & 0xffc00000) === 0x64400000;           // 100.64/10
+            return ($long & 0xFF000000) === 0x0A000000          // 10/8
+                || ($long & 0xFFF00000) === 0xAC100000            // 172.16/12
+                || ($long & 0xFFFF0000) === 0xC0A80000            // 192.168/16
+                || ($long & 0xFFFF0000) === 0xA9FE0000            // 169.254/16
+                || ($long & 0xFFC00000) === 0x64400000;           // 100.64/10
         }
 
         if (str_contains($this->host, ':')) {

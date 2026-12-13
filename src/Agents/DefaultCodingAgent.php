@@ -10,6 +10,7 @@ use Laravel\Ai\Promptable;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Telescope\Telescope;
 use Tackle\Agents\Concerns\CachesInstructions;
+use Tackle\Agents\Concerns\ResolvesLocalTimeout;
 use Tackle\Agents\Concerns\SwitchesModel;
 use Tackle\Attributes\AiModel;
 use Tackle\Attributes\AiProvider;
@@ -59,6 +60,7 @@ class DefaultCodingAgent implements CodingAgent, HasProviderOptions
     use Promptable {
         stream as traitStream;
     }
+    use ResolvesLocalTimeout;
     use SwitchesModel;
 
     private array $conversationMessages = [];

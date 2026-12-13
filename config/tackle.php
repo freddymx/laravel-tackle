@@ -61,6 +61,7 @@ return [
         'ports' => [8000, 8080, 1234, 11434, 13305, 5000, 8081],
         'timeout' => env('AI_CODE_LOCAL_TIMEOUT', 300),
         'context_chars' => env('AI_CODE_LOCAL_CONTEXT'),
+        'default_context_tokens' => 16384,
         'probe_timeout' => 2,
     ],
 

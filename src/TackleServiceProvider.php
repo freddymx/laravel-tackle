@@ -45,6 +45,7 @@ use Tackle\Support\AppMap;
 use Tackle\Support\BudgetTracker;
 use Tackle\Support\ConversationCache;
 use Tackle\Support\HookRunner;
+use Tackle\Support\LocalMode;
 use Tackle\Support\TerminalInteraction;
 use Tackle\Support\WorktreeManager;
 
@@ -83,6 +84,11 @@ class TackleServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
+        // Before anything resolves: the budget tracker, the agents and the
+        // commands all read the configuration, and a local provider changes
+        // what it should say.
+        LocalMode::apply();
+
         $this->app->bind(CodingAgent::class, DefaultCodingAgent::class);
         $this->app->singleton(WorktreeManager::class);
         $this->app->singleton(HookRunner::class);
@@ -122,6 +128,16 @@ class TackleServiceProvider extends PackageServiceProvider
                 'model' => $event->model,
             ]);
         });
+
+        // The openai-compatible driver needs a default text model, and
+        // asking the application to add one to its own config/ai.php for a
+        // server it runs itself is a step nobody should have to take.
+        $provider = (string) config('tackle.provider', 'anthropic');
+
+        if ($provider === 'openai-compatible'
+            && config("ai.providers.{$provider}.models.text.default") === null) {
+            config(["ai.providers.{$provider}.models.text.default" => config('tackle.model')]);
+        }
 
         Event::listen(SessionEnded::class, function (SessionEnded $event) {
             $this->app->make(HookRunner::class)->sessionEvent('session_end', [

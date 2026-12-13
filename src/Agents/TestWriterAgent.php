@@ -6,6 +6,7 @@ use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Promptable;
 use Tackle\Agents\Concerns\CachesInstructions;
+use Tackle\Agents\Concerns\ResolvesLocalTimeout;
 use Tackle\Attributes\AiModel;
 use Tackle\Attributes\AiProvider;
 use Tackle\Attributes\Workspace;
@@ -26,6 +27,7 @@ class TestWriterAgent implements CodingAgent, HasProviderOptions
 {
     use CachesInstructions;
     use Promptable;
+    use ResolvesLocalTimeout;
 
     public function __construct(
         #[Workspace] private readonly PathGuard $pathGuard,

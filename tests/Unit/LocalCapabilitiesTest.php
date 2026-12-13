@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Http\Client\ConnectionException;
-use Tackle\Support\LocalEndpoint;
 use Tackle\Support\LocalCapabilities;
+use Tackle\Support\LocalEndpoint;
 
 it('knows a server whose model calls tools', function () {
     Http::fake([

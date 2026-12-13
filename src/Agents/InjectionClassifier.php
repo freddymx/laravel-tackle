@@ -3,6 +3,7 @@
 namespace Tackle\Agents;
 
 use Laravel\Ai\Promptable;
+use Tackle\Agents\Concerns\ResolvesLocalTimeout;
 use Tackle\Attributes\AiModel;
 use Tackle\Attributes\AiProvider;
 use Throwable;
@@ -23,6 +24,7 @@ use Throwable;
 class InjectionClassifier
 {
     use Promptable;
+    use ResolvesLocalTimeout;
 
     public function __construct(
         #[AiProvider] private string $provider = 'anthropic',

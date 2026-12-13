@@ -22,6 +22,12 @@ class ProviderCredentials
      */
     public static function missing(?string $provider = null): ?string
     {
+        // A server the user runs asks for no key: the driver sends no
+        // Authorization header when the key is empty.
+        if (LocalMode::active()) {
+            return null;
+        }
+
         $provider = $provider ?: (string) config('tackle.provider', 'anthropic');
 
         $entry = config("ai.providers.{$provider}");

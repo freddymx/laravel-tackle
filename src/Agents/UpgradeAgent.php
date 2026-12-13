@@ -9,6 +9,7 @@ use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Tackle\Agents\Concerns\CachesInstructions;
+use Tackle\Agents\Concerns\ResolvesLocalTimeout;
 use Tackle\Attributes\AiModel;
 use Tackle\Attributes\AiProvider;
 use Tackle\Attributes\Workspace;
@@ -45,6 +46,7 @@ class UpgradeAgent implements CodingAgent, HasProviderOptions
     use Promptable {
         stream as traitStream;
     }
+    use ResolvesLocalTimeout;
 
     private array $conversationMessages = [];
 
