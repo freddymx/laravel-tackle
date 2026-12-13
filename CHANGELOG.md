@@ -7,6 +7,42 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases before 2.0.0 are the original project's, on GitHub:
 <https://github.com/JordanDalton/laravel-tackle/releases>
 
+## [Unreleased]
+
+### Local AI providers
+
+Tackle now runs against AI servers on the user's own machine or local
+network, and adapts to them on its own.
+
+The problem was not that a local server is different, but that nothing in the
+package noticed. A model the built-in catalogue did not know was priced at
+Claude Sonnet rates, so a session on hardware that costs nothing per token
+aborted itself with `budget_exceeded` after a few hundred thousand input tokens. The
+context ceiling was 600000 characters — a cloud number that a 32k-token local
+model rejects outright. The request timeout was the gateway's 60 seconds,
+which a server loading a 30B model does not survive.
+
+What is new:
+
+- `php artisan tackle:local` finds the OpenAI-compatible servers running on this
+  machine or the local network, says what each one serves and whether its
+  models can call tools, and prints — or writes — the configuration that
+  selects one.
+- Local mode is automatic: a loopback address, a private range (Tailscale's
+  included) or a bare LAN name means tokens are not priced, the context is
+  capped at the window the model actually has, the compaction threshold
+  follows it, no API key is asked for, and the agents wait long enough for a
+  cold start.
+- `tackle:health` explains the local failures apart from the cloud ones: the server
+  is not running, it has not loaded the model, or it is missing the one the
+  session is configured to use. `--local` lists the servers it can see.
+- A new `tackle.local` configuration section: the hosts and endpoints to look for, the
+  ports probed on loopback, the timeout, the context window and the probe
+  timeout.
+
+Nothing changes for a cloud provider. The public surface only grows: one
+command and one configuration section, pinned by the compatibility test.
+
 ## [2.0.0] - 2026-12-12
 
 Three changes that are really one change: the package moved onto the current

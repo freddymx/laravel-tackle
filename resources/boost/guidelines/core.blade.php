@@ -41,13 +41,16 @@ credentials) and `Tackle\Support\DestructiveCommand::matches()`
 - `php artisan tackle:agent AgentName` — scaffold a new agent at `app/Ai/AgentName.php`. Pass `--full` for a bare `CodingAgent` implementation instead of a `DefaultCodingAgent` subclass.
 - `php artisan ai:explain {path}` — explain what a file or class does in plain English. Pass `--method=` to focus on a specific method.
 - `php artisan ai:test {path}` — generate Pest tests for a class or method. Pass `--method=`, `--feature`, or `--unit`.
-- `php artisan tackle:health` — verify the package is correctly configured (API key, git, config, healing setup).
+- `php artisan tackle:health` — verify the package is correctly configured (API key, git, config, healing setup). Pass `--local` to look for AI servers on this machine or the local network.
+- `php artisan tackle:local` — find the AI servers running on this machine or the local network, and print (or write) the configuration that points Tackle at one.
 - `php artisan tackle:replay` — re-dispatch a previous healing attempt. Pass `--id=` or `--class=` to target a specific entry.
 
 ### Key environment variables
 
 - `AI_CODE_PROVIDER` — laravel/ai provider name (default: `anthropic`)
 - `AI_CODE_MODEL` — model identifier (default: `claude-sonnet-4-6`)
+- `AI_CODE_LOCAL_TIMEOUT` — request timeout when the provider runs locally (default: `300`)
+- `AI_CODE_LOCAL_CONTEXT` — context window to assume when the provider runs locally
 - `AI_CODE_HEALING_ENABLED` — enable the self-healing system (default: `false`)
 - `AI_CODE_HEALING_MODE` — `pr` (open a pull request) or `patch` (apply directly)
 - `AI_CODE_HEALING_THRESHOLD` — failures before healing triggers (default: `1`)

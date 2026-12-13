@@ -38,7 +38,7 @@ it('keeps every artisan command it registered before', function () {
         'ai:code', 'ai:run', 'ai:fix', 'ai:review', 'ai:onboard', 'ai:upgrade',
         'ai:eval', 'ai:explain', 'ai:test', 'ai:respond',
         'tackle:agent', 'tackle:eval', 'tackle:healing-log', 'tackle:health',
-        'tackle:init', 'tackle:install', 'tackle:map', 'tackle:mcp',
+        'tackle:init', 'tackle:install', 'tackle:local', 'tackle:map', 'tackle:mcp',
         'tackle:prune', 'tackle:replay', 'tackle:tool',
     ] as $command) {
         expect($commands)->toContain($command);
@@ -52,7 +52,7 @@ it('keeps the configuration under the same root key', function () {
         'shell', 'shell_allowlist', 'shell_destructive', 'artisan_allowlist',
         'artisan_destructive', 'protected_paths', 'database', 'guard',
         'healing', 'nightwatch', 'install', 'mcp', 'github', 'sentry',
-        'worktree', 'budget_usd', 'max_steps', 'model', 'provider',
+        'worktree', 'budget_usd', 'max_steps', 'model', 'provider', 'local',
     ] as $key) {
         expect(config("tackle.{$key}"))->not->toBeNull();
     }

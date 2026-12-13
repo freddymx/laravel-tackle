@@ -172,6 +172,14 @@ Everything is in `config/tackle.php`, published with
 | `tackle.pricing.input_per_mtok` | `AI_CODE_PRICE_INPUT` | resolved | Pins the input rate instead of resolving it from the built-in catalog. |
 | `tackle.pricing.output_per_mtok` | `AI_CODE_PRICE_OUTPUT` | resolved | Pins the output rate. Set both to `0` for a local model. |
 | `tackle.pricing.models` | — | `[]` | Teaches the catalog a model it does not know, or corrects a stale rate. |
+| `tackle.local.hosts` | — | `[]` | Servers on the local network to look for, as `host:port`. |
+| `tackle.local.endpoints` | — | `[]` | Extra URLs to look for. |
+| `tackle.local.ports` | — | `[8000, 8080, 1234, 11434, 13305, 5000, 8081]` | The ports probed on loopback. |
+| `tackle.local.timeout` | `AI_CODE_LOCAL_TIMEOUT` | `300` | Request timeout in local mode. |
+| `tackle.local.context_chars` | `AI_CODE_LOCAL_CONTEXT` | `null` | The context window to assume in local mode. |
+| `tackle.local.default_context_tokens` | — | `16384` | The window assumed when the server reports none. |
+| `tackle.local.probe_timeout` | — | `2` | Seconds a discovery probe waits. |
+| `tackle.local.env_path` | `TACKLE_LOCAL_ENV_PATH` | `.env` | The file `tackle:local --write` writes to. |
 | `tackle.compaction.threshold_chars` | `AI_CODE_COMPACTION_THRESHOLD` | `60000` | When a long transcript starts being summarised. |
 | `tackle.compaction.keep_recent` | `AI_CODE_COMPACTION_KEEP` | `4` | How many recent messages are kept verbatim. |
 | `tackle.evals.path` | `AI_CODE_EVALS_PATH` | `evals/` | Where the `ai:eval` cases live. |
@@ -220,6 +228,65 @@ Everything is in `config/tackle.php`, published with
 > per-environment where it matters: `shell`, `artisan_allowlist` and
 > `artisan_destructive` accept `local` / `staging` / `production` keys, or a
 > flat list that applies everywhere.
+
+
+## Local AI providers
+
+Tackle runs against any OpenAI-compatible server — vLLM, LocalAI, llama.cpp,
+LM Studio, Ollama's OpenAI endpoint, SGLang — on this machine or on the local
+network. It notices by itself and adapts, because a local server is free, has
+no key, has the context window of the model rather than of a cloud model, and
+may need a minute to load that model before it answers anything.
+
+~~~bash
+php artisan tackle:local
+~~~
+
+The command looks for the well-known ports on loopback, for the servers
+declared in `tackle.local.hosts`, and for the provider the application is already
+configured to use. It prints what each server serves and whether its models can
+call tools — a model that cannot call tools cannot drive the agent — and then
+prints the configuration that selects one:
+
+~~~text
+AI_CODE_PROVIDER=openai-compatible
+OPENAI_COMPATIBLE_URL=http://127.0.0.1:8000/v1
+AI_CODE_MODEL=qwen3-8b
+AI_CODE_LOCAL_CONTEXT=131072
+~~~
+
+Paste those into your `.env`, or let the command write them with `--write`. Nothing is
+written unless you ask for it.
+
+**What local mode changes**
+
+| | Cloud | Local |
+|---|---|---|
+| Token pricing | the model's catalog rate | `0` — a local session cannot spend money, so the budget never aborts it |
+| Context ceiling | `tackle.max_context_chars` (600000) | the window the server reports, or `tackle.local.context_chars` |
+| Request timeout | 60s | `tackle.local.timeout` (300s), for a cold start |
+| API key | required | not asked for |
+| Compaction | 60000 characters | 40% of the real window |
+
+The URL decides: a loopback address, a private range (Tailscale's included) or
+a bare LAN name means the session is local. A public host never does, whatever
+it happens to serve.
+
+**Finding a server on the network**
+
+The well-known loopback ports are probed on their own. A server on another
+machine has to be declared, because sweeping a network is not something a
+package should do on its own:
+
+~~~php
+'local' => [
+    'hosts' => ['omarchy:13305'],
+],
+~~~
+
+`tackle:health --local` lists what it can see, and `tackle:health` explains a local
+provider that is not answering, has no model loaded, or is missing the one
+the session is configured to use.
 
 ## Upgrading
 

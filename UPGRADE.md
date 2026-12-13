@@ -29,6 +29,34 @@ outside this repository and are named by `tackle.install.*`. The defaults
 point at the packages where they are published today; point them at your own
 forks, or set one to null to remove the option.
 
+## Local AI providers
+
+If your application points `AI_CODE_PROVIDER` at a server you run — vLLM, LocalAI,
+llama.cpp, LM Studio, or anything else that speaks the OpenAI-compatible
+protocol — this release changes how that session behaves, because the package
+now notices.
+
+Three things used to happen, and all three were wrong for a local server:
+
+- An unknown model was priced at Claude Sonnet rates, so the session aborted
+  itself with `budget_exceeded` after a few hundred thousand input tokens. Local
+  tokens are not priced at all now.
+- The context ceiling was 600000 characters. A 32k-token local model rejects
+  that. It is now the window the server reports, or `AI_CODE_LOCAL_CONTEXT`.
+- The request timeout was 60 seconds. A server loading a 30B model needs
+  longer, so it is now `AI_CODE_LOCAL_TIMEOUT` (300 seconds).
+
+To find the servers you can reach:
+
+~~~bash
+php artisan tackle:local
+~~~
+
+Nothing is written to your `.env` unless you pass `--write`.
+
+A cloud provider is unaffected: a public host is never treated as local,
+whatever it happens to serve.
+
 ## To 2.x — PHP 8.4, Laravel 13, `laravel/ai` 1.x
 
 This release moves Tackle onto the current Laravel AI stack. The changes below
